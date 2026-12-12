@@ -49,7 +49,9 @@ function extractEmoji(value) {
 }
 
 function stripEmoji(value) {
-  return String(value).replace(/\p{Extended_Pictographic}/gu, "").trim();
+  return String(value)
+    .replace(/[\p{Extended_Pictographic}️‍]/gu, "")
+    .trim();
 }
 
 export function initUI(game) {
@@ -161,6 +163,7 @@ export function initUI(game) {
       <button class="button button-primary" type="button" data-action="close">Schließen</button>
     `;
     bindCloseButtons();
+    taskContent.querySelector('[data-action="close"]')?.focus();
   }
 
   function renderUpcomingGame(task, day) {
@@ -188,6 +191,7 @@ export function initUI(game) {
       <button class="button button-primary" type="button" data-action="close">Weiter</button>
     `;
     bindCloseButtons();
+    taskContent.querySelector('[data-action="close"]')?.focus();
   }
 
   function renderMc(task, day) {
@@ -212,12 +216,16 @@ export function initUI(game) {
 
     const optionButtons = [...taskContent.querySelectorAll(".option")];
     const feedback = taskContent.querySelector("#feedback");
+    let answered = false;
 
     optionButtons.forEach((button) => {
       button.addEventListener("click", () => {
+        if (answered) return;
+
         const index = Number(button.dataset.index);
 
         if (index === task.correctIndex) {
+          answered = true;
           const solved = game.completeDay(day);
           render();
 
@@ -260,6 +268,12 @@ export function initUI(game) {
 
     lastOpenedDay = day;
     openDialog();
+
+    if (task.type === "mc" && result.status === "available") {
+      taskContent.querySelector(".option")?.focus();
+    } else {
+      taskContent.querySelector('[data-action="close"]')?.focus();
+    }
   }
 
   calendar.addEventListener("click", (event) => {

@@ -40,7 +40,7 @@ export const tasks = [
   {
     day: 5,
     type: "mc",
-    question: "Welche Farbe haben die Blätter des Weihnachtssterns meist?",
+    question: "Welche Farbe hat der Weihnachtsstern meist?",
     options: ["Rot", "Blau", "Schwarz", "Silber"],
     correctIndex: 0,
     reward: "🌟 Ein Stern strahlt für dich!"

@@ -55,13 +55,13 @@ export function createGame(now = new Date()) {
   }
 
   function reset() {
-    state = resetProgress(state, now);
+    state = resetProgress(state, new Date());
     grid = buildGrid(state.gridSeed);
     saveState(state);
   }
 
   function startSeason() {
-    state = startNewSeason(state, now);
+    state = startNewSeason(state, new Date());
     grid = buildGrid(state.gridSeed);
     saveState(state);
   }

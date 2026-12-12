@@ -38,8 +38,8 @@ export function normalizeState(raw, now = new Date()) {
     gridSeed: Number.isInteger(raw.gridSeed)
       ? raw.gridSeed >>> 0
       : fallback.gridSeed,
-    soundEnabled: Boolean(raw.soundEnabled),
-    introSeen: Boolean(raw.introSeen)
+    soundEnabled: raw.soundEnabled === true,
+    introSeen: raw.introSeen === true
   };
 }
 
