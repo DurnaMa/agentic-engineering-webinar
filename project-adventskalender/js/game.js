@@ -1,6 +1,10 @@
 import { loadState, saveState, resetProgress, startNewSeason } from "./storage.js";
 import { buildGrid } from "./logic/grid.js";
-import { getUnlockedDays } from "./logic/dateLock.js";
+import {
+  getDateHint,
+  getDateUnlockedDays,
+  isDevOverride
+} from "./logic/dateLock.js";
 import {
   TOTAL_DAYS,
   getNextPlayableDay,
@@ -24,8 +28,18 @@ export function createGame(now = new Date()) {
     return grid;
   }
 
+  function isDevMode() {
+    return (
+      typeof window !== "undefined" && isDevOverride(window.location.search)
+    );
+  }
+
   function getUnlocked() {
-    return getUnlockedDays();
+    return getDateUnlockedDays(state, new Date(), isDevMode());
+  }
+
+  function getDateHintText() {
+    return getDateHint(state, new Date(), isDevMode());
   }
 
   function getNextDay() {
@@ -66,6 +80,18 @@ export function createGame(now = new Date()) {
     saveState(state);
   }
 
+  function shouldPromptNewSeason(now = new Date()) {
+    return (
+      state.season < now.getFullYear() &&
+      state.seasonPromptDismissedYear !== now.getFullYear()
+    );
+  }
+
+  function dismissSeasonPrompt(year) {
+    state = { ...state, seasonPromptDismissedYear: year };
+    saveState(state);
+  }
+
   function markIntroSeen() {
     state = { ...state, introSeen: true };
     saveState(state);
@@ -80,12 +106,15 @@ export function createGame(now = new Date()) {
     getState,
     getGrid,
     getUnlocked,
+    getDateHint: getDateHintText,
     getNextDay,
     getDayState,
     openDay,
     completeDay,
     reset,
     startSeason,
+    shouldPromptNewSeason,
+    dismissSeasonPrompt,
     markIntroSeen,
     setSoundEnabled,
     isSolved: (day) => isSolved(state, day),

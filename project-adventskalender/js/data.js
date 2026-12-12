@@ -1,8 +1,8 @@
 export const TOTAL_DAYS = 24;
 
 /**
- * All 24 tasks live here, separate from the UI. Epic 1 renders `mc` tasks;
- * the `text` and `speedclick` views follow in Epic 2.
+ * All 24 tasks live here, separate from the UI. The UI renders `mc`, `text`
+ * and `speedclick` tasks from this data.
  */
 export const tasks = [
   {
