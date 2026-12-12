@@ -46,6 +46,11 @@
   --text-display: clamp(2rem, 5vw, 3.6rem);
   --text-day: clamp(1.6rem, 3.2vw, 2.3rem);
   --text-day-big: clamp(2.6rem, 6vw, 4.4rem);
+  --finale-x: 50%;
+  --finale-size: 6px;
+  --finale-color: #c9a227;
+  --finale-duration: 10s;
+  --finale-delay: 0s;
   --font-display: Georgia, "Times New Roman", serif;
   --font-body: Georgia, "Times New Roman", serif;
   --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -993,5 +998,528 @@ h1 {
   .reward__emoji,
   .option.is-wrong {
     animation: none;
+  }
+}
+
+/* =========================================================
+   Epic 2: sound, date notice, text task, speedclick, finale
+   ========================================================= */
+
+/* ---------- Header side and sound toggle ---------- */
+
+.header-side {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: var(--space-3);
+  max-width: 440px;
+}
+
+.header-side .progress {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+.sound-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(232, 210, 140, 0.32);
+  border-radius: var(--radius-circle);
+  background: rgba(255, 253, 247, 0.08);
+  color: var(--gold-100);
+  font-size: 1.1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.sound-toggle:hover {
+  border-color: var(--gold-300);
+  background: rgba(255, 253, 247, 0.14);
+}
+
+.sound-toggle:active {
+  transform: scale(0.96);
+}
+
+.sound-toggle:focus-visible {
+  outline: 3px solid var(--gold-300);
+  outline-offset: 3px;
+}
+
+.sound-toggle[aria-pressed="true"] {
+  border-color: var(--gold-300);
+  background: rgba(201, 162, 39, 0.18);
+}
+
+/* ---------- Date notice ---------- */
+
+.date-notice {
+  max-width: 720px;
+  margin: 0 auto var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(232, 210, 140, 0.35);
+  border-radius: var(--radius-md);
+  background: rgba(255, 253, 247, 0.08);
+  color: var(--gold-100);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.date-notice[hidden] {
+  display: none;
+}
+
+/* ---------- Text task ---------- */
+
+.answer-form {
+  margin-top: var(--space-2);
+}
+
+.answer-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.answer-input {
+  flex: 1 1 220px;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgba(42, 33, 24, 0.25);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+}
+
+.answer-input:focus-visible {
+  outline: 3px solid var(--gold-600);
+  outline-offset: 2px;
+}
+
+.answer-hint {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+/* ---------- Speedclick task ---------- */
+
+.speedclick {
+  margin-top: var(--space-2);
+}
+
+.speedclick-intro p {
+  margin-bottom: var(--space-3);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.toggle input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold-600);
+}
+
+.toggle input:focus-visible {
+  outline: 3px solid var(--gold-600);
+  outline-offset: 2px;
+}
+
+.speedclick-play {
+  margin-top: var(--space-2);
+}
+
+.speedclick-sequence {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 80px;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px dashed rgba(168, 132, 31, 0.45);
+  border-radius: var(--radius-md);
+  background: rgba(201, 162, 39, 0.08);
+}
+
+.speedclick-sequence[hidden],
+.symbol-grid[hidden],
+.speedclick-timer[hidden],
+.speedclick-intro[hidden],
+.speedclick-play[hidden],
+.button[hidden] {
+  display: none;
+}
+
+.sequence-symbol {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-circle);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px rgba(168, 132, 31, 0.25);
+  font-size: 1.8rem;
+  animation: symbol-in 220ms ease both;
+}
+
+@keyframes symbol-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.speedclick-status {
+  min-height: 1.5em;
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.speedclick-timer {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--gold-700);
+  text-align: center;
+}
+
+.symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.symbol-button {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  padding: var(--space-2);
+  border: 1px solid rgba(42, 33, 24, 0.18);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font-size: 2rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease,
+    opacity 140ms ease;
+}
+
+.symbol-button:hover {
+  border-color: var(--gold-600);
+  transform: translateY(-2px);
+}
+
+.symbol-button:focus-visible {
+  outline: 3px solid var(--gold-600);
+  outline-offset: 2px;
+}
+
+.symbol-button.is-picked {
+  border-color: var(--gold-600);
+  background: rgba(201, 162, 39, 0.16);
+  opacity: 0.55;
+  transform: none;
+}
+
+.symbol-button:disabled {
+  cursor: default;
+}
+
+.picked-sequence {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  margin-bottom: var(--space-3);
+}
+
+.picked-symbol {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-circle);
+  background: rgba(201, 162, 39, 0.14);
+  font-size: 1.1rem;
+}
+
+.speedclick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* ---------- Finale ---------- */
+
+.finale-dialog {
+  width: min(760px, calc(100vw - 24px));
+}
+
+.finale {
+  position: relative;
+  min-height: min(620px, calc(100vh - 32px));
+  overflow: hidden;
+  border: 1px solid rgba(232, 210, 140, 0.45);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 50% 105%, rgba(201, 162, 39, 0.28), transparent 30rem),
+    radial-gradient(circle at 15% 10%, rgba(181, 43, 43, 0.28), transparent 24rem),
+    linear-gradient(160deg, #071b10, #0c2617 55%, #123522);
+  box-shadow: var(--shadow-lg);
+  color: var(--cream-100);
+}
+
+.finale__sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.finale__snow,
+.finale__bauble {
+  position: absolute;
+  top: -8%;
+  left: var(--finale-x);
+  width: var(--finale-size);
+  height: var(--finale-size);
+  border-radius: var(--radius-circle);
+  background: rgba(255, 253, 247, 0.8);
+  box-shadow: 0 0 8px rgba(255, 253, 247, 0.5);
+  opacity: 0;
+}
+
+.finale__bauble {
+  border-radius: 50% 50% 45% 45%;
+  background: var(--finale-color);
+  box-shadow: 0 0 14px var(--finale-color);
+}
+
+.finale.is-playing .finale__snow {
+  animation: finale-fall var(--finale-duration) linear var(--finale-delay) infinite;
+}
+
+.finale.is-playing .finale__bauble {
+  animation: bauble-fall var(--finale-duration) linear var(--finale-delay) infinite;
+}
+
+@keyframes finale-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0);
+  }
+  10% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.2;
+    transform: translate3d(28px, 110vh, 0);
+  }
+}
+
+@keyframes bauble-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.25;
+    transform: translate3d(-22px, 110vh, 0) rotate(260deg);
+  }
+}
+
+.finale__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: min(620px, calc(100vh - 32px));
+  padding: clamp(28px, 6vw, 56px);
+  text-align: center;
+}
+
+.finale__star {
+  margin-bottom: calc(-1 * var(--space-3));
+  color: var(--gold-300);
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  line-height: 1;
+  text-shadow: 0 0 18px rgba(232, 210, 140, 0.9);
+  animation: star-twinkle 2.2s ease-in-out infinite;
+}
+
+.finale__tree {
+  font-size: clamp(4rem, 12vw, 7rem);
+  line-height: 1;
+  animation: tree-glow 3s ease-in-out infinite;
+}
+
+.finale__content .eyebrow {
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+.finale__content h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--gold-100);
+  text-shadow: 0 0 24px rgba(232, 210, 140, 0.35);
+}
+
+.finale__content p {
+  max-width: 48ch;
+  margin: 0 0 var(--space-5);
+  color: rgba(251, 246, 234, 0.82);
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+.finale__actions {
+  justify-content: center;
+}
+
+.finale .button-secondary {
+  border-color: rgba(232, 210, 140, 0.5);
+  color: var(--gold-100);
+}
+
+.finale .button-secondary:hover {
+  background: rgba(232, 210, 140, 0.1);
+}
+
+@keyframes tree-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 20px rgba(201, 162, 39, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 36px rgba(201, 162, 39, 0.7));
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* ---------- Epic 2 responsive ---------- */
+
+@media (max-width: 600px) {
+  .header-side {
+    max-width: none;
+  }
+
+  .speedclick-sequence {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .sequence-symbol {
+    width: 44px;
+    height: 44px;
+    font-size: 1.5rem;
+  }
+
+  .symbol-grid {
+    gap: var(--space-1);
+  }
+
+  .symbol-button {
+    min-height: 54px;
+    font-size: 1.6rem;
+  }
+
+  .finale {
+    min-height: auto;
+  }
+
+  .finale__content {
+    min-height: min(600px, calc(100vh - 32px));
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+@media (hover: none) {
+  .sound-toggle:hover,
+  .symbol-button:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sequence-symbol,
+  .finale__tree,
+  .finale__star {
+    animation: none;
+  }
+
+  .finale__snow,
+  .finale__bauble {
+    display: none;
+  }
+
+  .sound-toggle,
+  .symbol-button {
+    transition: none;
   }
 }

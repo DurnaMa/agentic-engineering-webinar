@@ -25,21 +25,34 @@
           <h1>Adventskalender</h1>
         </div>
 
-        <div class="progress">
-          <div class="progress-head">
-            <span id="progress-text">0 von 24 gelöst</span>
-            <span id="progress-percent">0 %</span>
+        <div class="header-side">
+          <div class="progress">
+            <div class="progress-head">
+              <span id="progress-text">0 von 24 gelöst</span>
+              <span id="progress-percent">0 %</span>
+            </div>
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="24"
+              aria-valuenow="0"
+              aria-labelledby="progress-text"
+            >
+              <div id="progress-bar" class="progress-bar"></div>
+            </div>
           </div>
-          <div
-            class="progress-track"
-            role="progressbar"
-            aria-valuemin="0"
-            aria-valuemax="24"
-            aria-valuenow="0"
-            aria-labelledby="progress-text"
+
+          <button
+            id="sound-toggle"
+            class="sound-toggle"
+            type="button"
+            aria-pressed="false"
+            aria-label="Ton einschalten"
+            title="Ton einschalten"
           >
-            <div id="progress-bar" class="progress-bar"></div>
-          </div>
+            🔇
+          </button>
         </div>
       </div>
     </header>
@@ -52,6 +65,8 @@
           Türchen auf.
         </p>
       </section>
+
+      <p id="date-notice" class="date-notice" hidden></p>
 
       <section
         id="calendar"
@@ -119,6 +134,50 @@
           <button id="reset-confirm" class="button button-primary" type="button">
             Zurücksetzen
           </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="season-dialog" class="dialog season-dialog" aria-labelledby="season-title">
+      <div class="dialog-card">
+        <p class="eyebrow">Neue Saison</p>
+        <h2 id="season-title">Neue Adventssaison starten?</h2>
+        <p>
+          Der Kalender aus dem letzten Jahr ist noch geöffnet. Möchtest du mit
+          einer frischen Saison beginnen? Dein bisheriger Fortschritt wird dabei
+          zurückgesetzt.
+        </p>
+        <div class="dialog-actions">
+          <button id="season-dismiss" class="button button-secondary" type="button">
+            Alten Kalender ansehen
+          </button>
+          <button id="season-start" class="button button-primary" type="button">
+            Neue Saison starten
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="finale-dialog" class="dialog finale-dialog" aria-labelledby="finale-title">
+      <div id="finale-scene" class="finale">
+        <div class="finale__sky" aria-hidden="true"></div>
+        <div class="finale__content">
+          <span class="finale__star" aria-hidden="true">✦</span>
+          <span class="finale__tree" aria-hidden="true">🎄</span>
+          <p class="eyebrow">Türchen 24</p>
+          <h2 id="finale-title">Frohe Weihnachten!</h2>
+          <p>
+            Du hast alle 24 Türchen geöffnet. Genieße die festlichen Tage mit
+            deinen Liebsten.
+          </p>
+          <div class="dialog-actions finale__actions">
+            <button id="finale-replay" class="button button-secondary" type="button">
+              Nochmal ansehen
+            </button>
+            <button id="finale-close" class="button button-primary" type="button">
+              Zum Kalender
+            </button>
+          </div>
         </div>
       </div>
     </dialog>
