@@ -5,6 +5,11 @@
   "type": "module",
   "description": "Digitaler Adventskalender mit 24 Türchen",
   "scripts": {
-    "serve": "npx --yes serve ."
+    "serve": "npx --yes serve .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

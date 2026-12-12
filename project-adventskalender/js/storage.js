@@ -23,7 +23,8 @@ export function createInitialState(now = new Date()) {
     solvedDays: [],
     gridSeed: randomSeed(),
     soundEnabled: false,
-    introSeen: false
+    introSeen: false,
+    seasonPromptDismissedYear: null
   };
 }
 
@@ -39,7 +40,10 @@ export function normalizeState(raw, now = new Date()) {
       ? raw.gridSeed >>> 0
       : fallback.gridSeed,
     soundEnabled: raw.soundEnabled === true,
-    introSeen: raw.introSeen === true
+    introSeen: raw.introSeen === true,
+    seasonPromptDismissedYear: Number.isInteger(raw.seasonPromptDismissedYear)
+      ? raw.seasonPromptDismissedYear
+      : null
   };
 }
 
@@ -62,20 +66,20 @@ export function saveState(state) {
   }
 }
 
-export function resetProgress(state, now = new Date()) {
+function freshSeason(state, now) {
   return {
     ...state,
     season: now.getFullYear(),
     solvedDays: [],
-    gridSeed: randomSeed()
+    gridSeed: randomSeed(),
+    seasonPromptDismissedYear: null
   };
 }
 
+export function resetProgress(state, now = new Date()) {
+  return freshSeason(state, now);
+}
+
 export function startNewSeason(state, now = new Date()) {
-  return {
-    ...state,
-    season: now.getFullYear(),
-    solvedDays: [],
-    gridSeed: randomSeed()
-  };
+  return freshSeason(state, now);
 }
