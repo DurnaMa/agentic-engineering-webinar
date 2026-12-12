@@ -1,0 +1,10 @@
+{
+  "name": "project-adventskalender",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Digitaler Adventskalender mit 24 Türchen",
+  "scripts": {
+    "serve": "npx --yes serve ."
+  }
+}
