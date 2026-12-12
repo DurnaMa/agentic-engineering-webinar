@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Ein digitaler Adventskalender mit 24 Türchen voller weihnachtlicher Aufgaben."
+    />
+    <title>Adventskalender – 24 Türchen voller Weihnachtsfreude</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="snow" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span>
+    </div>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <p class="eyebrow">24 Türchen voller Weihnachtsfreude</p>
+          <h1>Adventskalender</h1>
+        </div>
+
+        <div class="progress">
+          <div class="progress-head">
+            <span id="progress-text">0 von 24 gelöst</span>
+            <span id="progress-percent">0 %</span>
+          </div>
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="24"
+            aria-valuenow="0"
+            aria-labelledby="progress-text"
+          >
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="intro-copy" aria-labelledby="calendar-heading">
+        <h2 id="calendar-heading">Dein Kalender</h2>
+        <p>
+          Öffne Türchen für Türchen. Löse die Aufgabe, dann leuchtet das nächste
+          Türchen auf.
+        </p>
+      </section>
+
+      <section
+        id="calendar"
+        class="calendar"
+        aria-label="Adventskalender mit 24 Türchen"
+      ></section>
+
+      <div class="calendar-footer">
+        <p class="footer-note">
+          Dein Fortschritt bleibt auf diesem Gerät gespeichert.
+        </p>
+        <button id="reset-button" class="text-button" type="button">
+          Fortschritt zurücksetzen
+        </button>
+      </div>
+
+      <noscript>
+        <p class="noscript">
+          Bitte aktiviere JavaScript, um den Adventskalender zu öffnen.
+        </p>
+      </noscript>
+    </main>
+
+    <dialog id="intro-dialog" class="dialog intro-dialog" aria-labelledby="intro-title">
+      <div class="dialog-card">
+        <span class="intro-mark" aria-hidden="true">🎄</span>
+        <p class="eyebrow">Willkommen</p>
+        <h2 id="intro-title">24 Türchen warten auf dich</h2>
+        <p>
+          Öffne Türchen 1, löse die Aufgabe und schalte das nächste Türchen frei.
+          Viel Spaß beim Entdecken!
+        </p>
+        <button id="intro-start" class="button button-primary" type="button">
+          Los geht’s
+        </button>
+      </div>
+    </dialog>
+
+    <dialog id="task-dialog" class="dialog task-dialog" aria-labelledby="task-title">
+      <div class="dialog-card">
+        <button
+          id="task-close"
+          class="dialog-close"
+          type="button"
+          aria-label="Dialog schließen"
+        >
+          ×
+        </button>
+        <div id="task-content"></div>
+      </div>
+    </dialog>
+
+    <dialog id="reset-dialog" class="dialog" aria-labelledby="reset-title">
+      <div class="dialog-card">
+        <p class="eyebrow">Fortschritt</p>
+        <h2 id="reset-title">Alles zurücksetzen?</h2>
+        <p>
+          Alle gelösten Türchen werden wieder verriegelt. Das lässt sich nicht
+          rückgängig machen.
+        </p>
+        <div class="dialog-actions">
+          <button id="reset-cancel" class="button button-secondary" type="button">
+            Abbrechen
+          </button>
+          <button id="reset-confirm" class="button button-primary" type="button">
+            Zurücksetzen
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="live-region" class="sr-only" aria-live="polite"></div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
