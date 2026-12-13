@@ -6,6 +6,7 @@ import {
   isSequenceCorrect
 } from "./logic/speedclick.js";
 import { createSound } from "./sound.js";
+import { initProfileUI } from "./profileUI.js";
 
 const STATUS_LABELS = {
   locked: "verriegelt",
@@ -98,6 +99,9 @@ export function initUI(game) {
   const finaleReplay = document.querySelector("#finale-replay");
   const finaleClose = document.querySelector("#finale-close");
   const liveRegion = document.querySelector("#live-region");
+  const calendarHeading = document.querySelector("#calendar-heading");
+  const footerNote = document.querySelector("#footer-note");
+  const resetText = document.querySelector("#reset-text");
 
   const sound = createSound(game.getDevice().soundEnabled);
   let lastOpenedDay = null;
@@ -187,10 +191,29 @@ export function initUI(game) {
     calendar.replaceChildren(...game.getGrid().map(createTile));
   }
 
+  function renderProfileTexts() {
+    // The pre-filled default name "Ich" reads oddly in third person,
+    // so it uses the same wording as the single-player mode.
+    const profileName = game.getActiveProfile().name;
+    const name =
+      profileName && profileName.toLocaleLowerCase("de-DE") !== "ich"
+        ? profileName
+        : null;
+
+    calendarHeading.textContent = name ? `Kalender von ${name}` : "Dein Kalender";
+    footerNote.textContent = name
+      ? `Der Fortschritt von ${name} bleibt auf diesem Gerät gespeichert.`
+      : "Dein Fortschritt bleibt auf diesem Gerät gespeichert.";
+    resetText.textContent = name
+      ? `Alle gelösten Türchen von ${name} werden wieder verriegelt. Das lässt sich nicht rückgängig machen.`
+      : "Alle gelösten Türchen werden wieder verriegelt. Das lässt sich nicht rückgängig machen.";
+  }
+
   function render() {
     renderGrid();
     renderProgress();
     renderDateNotice();
+    renderProfileTexts();
   }
 
   function openDialog() {
@@ -758,7 +781,8 @@ export function initUI(game) {
       finaleDialog.open ||
       seasonDialog.open ||
       introDialog.open ||
-      resetDialog.open
+      resetDialog.open ||
+      profileUI.isOpen()
     ) {
       return;
     }
@@ -855,14 +879,44 @@ export function initUI(game) {
     if (next) sound.bell();
   });
 
+  /**
+   * Shows the dialogs that belong to the active profile or the device:
+   * the new-season prompt (per profile) or the intro (once per device).
+   * Returns true if a dialog was opened.
+   */
+  function showProfileStartDialogs() {
+    if (game.shouldPromptNewSeason()) {
+      seasonDialog.showModal();
+      seasonStart.focus();
+      return true;
+    }
+    if (!game.getDevice().introSeen) {
+      introDialog.showModal();
+      return true;
+    }
+    return false;
+  }
+
+  const profileUI = initProfileUI({
+    game,
+    announce,
+    onActiveChanged: render,
+    onClosed({ changed, startup }) {
+      if (changed || startup) {
+        if (!showProfileStartDialogs()) focusNextTile();
+        return;
+      }
+      document.querySelector("#profile-button")?.focus();
+    }
+  });
+
   render();
   renderSoundButton();
   buildFinaleScene();
 
-  if (game.shouldPromptNewSeason()) {
-    seasonDialog.showModal();
-    seasonStart.focus();
-  } else if (!game.getDevice().introSeen) {
-    introDialog.showModal();
+  if (game.isFamilyMode()) {
+    profileUI.openStartupPicker();
+  } else {
+    showProfileStartDialogs();
   }
 }
