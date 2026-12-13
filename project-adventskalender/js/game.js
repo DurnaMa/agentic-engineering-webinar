@@ -1,4 +1,4 @@
-import { loadStore, saveStore } from "./storage.js";
+import { loadStore, readStore, saveStore } from "./storage.js";
 import { buildGrid } from "./logic/grid.js";
 import {
   getDateHint,
@@ -32,33 +32,51 @@ import {
 } from "./logic/profiles.js";
 import { getTask } from "./data.js";
 
-export function createGame(now = new Date()) {
-  let store = loadStore(now);
+export function createGame(now = new Date(), storage = undefined) {
+  let store = loadStore(now, storage);
   let grid = buildGrid(getActiveProfile(store).gridSeed);
+  // Each tab keeps its own active profile, even if another tab switches.
+  let activeId = store.activeProfileId;
 
   /** Progress of the active profile; all progress logic runs on it. */
   function getState() {
     return getActiveProfile(store);
   }
 
-  function commit(next) {
-    const previousActive = getActiveProfile(store);
+  function setStore(next) {
+    const previous = getActiveProfile(store);
     store = next;
     const active = getActiveProfile(store);
-    if (
-      active.id !== previousActive.id ||
-      active.gridSeed !== previousActive.gridSeed
-    ) {
+    activeId = active.id;
+    if (active.id !== previous.id || active.gridSeed !== previous.gridSeed) {
       grid = buildGrid(active.gridSeed);
     }
-    saveStore(store);
+  }
+
+  /**
+   * Picks up changes another tab has saved, so that a write never
+   * overwrites profiles or progress it does not know about.
+   */
+  function sync() {
+    const fresh = readStore(new Date(), storage);
+    if (!fresh) return;
+    const keepActive = fresh.profiles.some((profile) => profile.id === activeId);
+    setStore(keepActive ? { ...fresh, activeProfileId: activeId } : fresh);
+  }
+
+  function commit(next) {
+    setStore(next);
+    saveStore(store, storage);
   }
 
   function updateActive(update) {
+    sync();
     commit(updateActiveProfile(store, update));
   }
 
-  function applyResult(result) {
+  function run(command) {
+    sync();
+    const result = command(store);
     if (result.ok) commit(result.store);
     return result;
   }
@@ -101,6 +119,7 @@ export function createGame(now = new Date()) {
   }
 
   function completeDay(day) {
+    sync();
     if (getDayState(day) !== "available") return false;
     updateActive((profile) => solveDay(profile, day));
     return true;
@@ -131,10 +150,12 @@ export function createGame(now = new Date()) {
   }
 
   function markIntroSeen() {
+    sync();
     commit(updateDevice(store, { introSeen: true }));
   }
 
   function setSoundEnabled(enabled) {
+    sync();
     commit(updateDevice(store, { soundEnabled: enabled }));
   }
 
@@ -168,9 +189,12 @@ export function createGame(now = new Date()) {
     canDeleteProfile: () => canDeleteProfile(store),
     suggestAvatar: () => suggestAvatar(store.profiles),
     getProfileSolvedCount: (profile) => getSolvedCount(profile),
-    addProfile: (input) => applyResult(addProfileToStore(store, input, new Date())),
-    updateProfile: (id, patch) => applyResult(updateProfileInStore(store, id, patch)),
-    deleteProfile: (id) => applyResult(deleteProfileFromStore(store, id)),
-    switchProfile: (id) => applyResult(switchProfileInStore(store, id))
+    addProfile: (input) => run((current) => addProfileToStore(current, input, new Date())),
+    updateProfile: (id, patch) => run((current) => updateProfileInStore(current, id, patch)),
+    deleteProfile: (id) => run((current) => deleteProfileFromStore(current, id)),
+    switchProfile: (id) => run((current) => switchProfileInStore(current, id)),
+
+    /** Re-reads the store after another tab changed it. */
+    refresh: sync
   };
 }

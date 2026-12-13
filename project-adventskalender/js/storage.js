@@ -39,6 +39,17 @@ export function saveStore(store, storage = defaultStorage()) {
 }
 
 /**
+ * Reads the current profile store without migrating or creating anything.
+ * Returns null if no store has been saved yet or storage is unavailable.
+ * Used to pick up changes made in other tabs before writing.
+ */
+export function readStore(now = new Date(), storage = defaultStorage()) {
+  if (!storage) return null;
+  const current = readJson(storage, STORAGE_KEY);
+  return current.found ? normalizeStore(current.value, now) : null;
+}
+
+/**
  * Loads the profile store. If only the Epic 1/2 format exists, it is
  * migrated; the legacy key is removed only after the new format has been
  * saved successfully (see ADR 0003).

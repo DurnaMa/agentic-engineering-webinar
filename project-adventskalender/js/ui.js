@@ -7,6 +7,7 @@ import {
 } from "./logic/speedclick.js";
 import { createSound } from "./sound.js";
 import { initProfileUI } from "./profileUI.js";
+import { STORAGE_KEY } from "./storage.js";
 
 const STATUS_LABELS = {
   locked: "verriegelt",
@@ -908,6 +909,15 @@ export function initUI(game) {
       }
       document.querySelector("#profile-button")?.focus();
     }
+  });
+
+  // Another tab saved changes: pick them up so this tab shows (and later
+  // writes on top of) the current profiles and progress.
+  window.addEventListener("storage", (event) => {
+    if (event.key !== null && event.key !== STORAGE_KEY) return;
+    game.refresh();
+    render();
+    profileUI.renderButton();
   });
 
   render();

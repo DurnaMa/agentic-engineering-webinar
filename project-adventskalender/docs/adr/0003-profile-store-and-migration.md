@@ -62,5 +62,10 @@ Option 2: ein neuer Schlüssel `advent-calendar-state-v2` mit dem Format
   Neu-Schreiben des ganzen Objekts kostet nichts.
 - Ein Rückweg auf eine ältere App-Version würde den v2-Schlüssel ignorieren;
   das ist akzeptiert, da nur eine Version ausgeliefert wird.
+- Weil jeder Schreibvorgang den ganzen Zustand schreibt, liest das Spiel vor
+  jeder Änderung den gespeicherten Stand neu ein und reagiert auf das
+  `storage`-Event. So überschreibt ein veralteter zweiter Tab keine Profile,
+  die in einem anderen Tab angelegt wurden. Das aktive Profil bleibt pro Tab
+  erhalten.
 - Zukünftige Formatänderungen folgen demselben Muster (neuer Schlüssel,
   Migration, altes Format erst nach erfolgreichem Schreiben entfernen).
