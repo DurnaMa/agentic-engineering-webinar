@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026-12-13] – Epic 3
+
+- Familien-Modus: bis zu 6 Profile pro Gerät, jedes mit eigenem Fortschritt
+- Profilauswahl „Wer spielt heute?“ beim Öffnen, sobald es mehrere Profile gibt
+- Profil-Button im Kopfbereich zum Wechseln, Anlegen, Umbenennen, Avatar ändern und Löschen
+- Bisheriger Fortschritt wird beim Update automatisch übernommen
+- Sound und Intro gelten weiterhin pro Gerät
+
 ## [2026-12-12] – Epic 2
 
 - Echte Datumsfreischaltung mit Nachhol-Logik, `?dev=1` und Saison-Startdialog ergänzt
