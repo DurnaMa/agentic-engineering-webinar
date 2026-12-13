@@ -44,6 +44,16 @@
           </div>
 
           <button
+            id="profile-button"
+            class="profile-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-label="Profile verwalten"
+          >
+            <span class="profile-button__avatar" aria-hidden="true">👤</span>
+          </button>
+
+          <button
             id="sound-toggle"
             class="sound-toggle"
             type="button"
@@ -75,7 +85,7 @@
       ></section>
 
       <div class="calendar-footer">
-        <p class="footer-note">
+        <p id="footer-note" class="footer-note">
           Dein Fortschritt bleibt auf diesem Gerät gespeichert.
         </p>
         <button id="reset-button" class="text-button" type="button">
@@ -123,7 +133,7 @@
       <div class="dialog-card">
         <p class="eyebrow">Fortschritt</p>
         <h2 id="reset-title">Alles zurücksetzen?</h2>
-        <p>
+        <p id="reset-text">
           Alle gelösten Türchen werden wieder verriegelt. Das lässt sich nicht
           rückgängig machen.
         </p>
@@ -179,6 +189,20 @@
             </button>
           </div>
         </div>
+      </div>
+    </dialog>
+
+    <dialog id="profile-dialog" class="dialog profile-dialog" aria-labelledby="profile-title">
+      <div class="dialog-card">
+        <button
+          id="profile-close"
+          class="dialog-close"
+          type="button"
+          aria-label="Dialog schließen"
+        >
+          ×
+        </button>
+        <div id="profile-content"></div>
       </div>
     </dialog>
 

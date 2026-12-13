@@ -41,11 +41,13 @@ Storage-Normalisierung.
 - `index.html` – Grundgerüst, Dialoge, Fortschritt und Sound-Schalter
 - `css/styles.css` – gemütlich-traditionelles Design, responsives Grid, Finale
 - `js/data.js` – alle 24 Aufgaben
-- `js/storage.js` – `localStorage`-Zugriff und Zustandsnormalisierung
+- `js/storage.js` – `localStorage`-Zugriff und Migration des Speicherformats
 - `js/game.js` – verbindet Zustand, Datumslogik, Speicher und Grid
 - `js/ui.js` – Rendering, Dialoge, Text- und Merkspiel, Finale
+- `js/profileUI.js` – Profil-Button, Profilauswahl und -verwaltung
 - `js/sound.js` – synthetische Klick-, Glocken- und Finale-Töne
 - `js/logic/progress.js` – reine Fortschritts- und Freischaltlogik
+- `js/logic/profiles.js` – Profil-Datenmodell, Validierung und Migration
 - `js/logic/dateLock.js` – Datumsfreischaltung und Saison-Hinweise
 - `js/logic/grid.js` – deterministische Grid-Mischung
 - `js/logic/normalize.js` – Antwortnormalisierung
@@ -54,6 +56,16 @@ Storage-Normalisierung.
 - `tests/` – Vitest-Suite für die reine Logik
 - `docs/adr/` – Architektur-Entscheidungen
 - `netlify.toml` – statisches Deployment
+
+## Profile (Familien-Modus)
+
+- Ohne Profile verhält sich der Kalender wie ein Einzelkalender.
+- Über den 👤-Button im Kopfbereich lassen sich bis zu 6 Profile anlegen;
+  jedes Profil hat seinen eigenen Fortschritt und seine eigene Türchen-Anordnung.
+- Ab zwei Profilen erscheint beim Öffnen die Auswahl „Wer spielt heute?“.
+- Sound und Intro gelten pro Gerät.
+- Ein vorhandener Fortschritt aus dem alten Speicherformat wird beim ersten
+  Laden automatisch übernommen (siehe `docs/adr/0003-…`).
 
 ## Deployment
 
@@ -72,10 +84,11 @@ Das Finale erscheint nach Türchen 24. Für eine schnelle Vorschau die Seite mit
 `?dev=1` öffnen und in der Browser-Konsole ausführen:
 
 ```js
-const key = "advent-calendar-state-v1";
-const state = JSON.parse(localStorage.getItem(key));
-state.solvedDays = Array.from({ length: 23 }, (_, index) => index + 1);
-localStorage.setItem(key, JSON.stringify(state));
+const key = "advent-calendar-state-v2";
+const store = JSON.parse(localStorage.getItem(key));
+const profile = store.profiles.find((p) => p.id === store.activeProfileId);
+profile.solvedDays = Array.from({ length: 23 }, (_, index) => index + 1);
+localStorage.setItem(key, JSON.stringify(store));
 location.reload();
 ```
 
