@@ -99,7 +99,7 @@ export function initUI(game) {
   const finaleClose = document.querySelector("#finale-close");
   const liveRegion = document.querySelector("#live-region");
 
-  const sound = createSound(game.getState().soundEnabled);
+  const sound = createSound(game.getDevice().soundEnabled);
   let lastOpenedDay = null;
   let cleanupTask = null;
 
@@ -862,7 +862,7 @@ export function initUI(game) {
   if (game.shouldPromptNewSeason()) {
     seasonDialog.showModal();
     seasonStart.focus();
-  } else if (!game.getState().introSeen) {
+  } else if (!game.getDevice().introSeen) {
     introDialog.showModal();
   }
 }

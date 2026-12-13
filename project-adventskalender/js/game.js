@@ -1,4 +1,4 @@
-import { loadState, saveState, resetProgress, startNewSeason } from "./storage.js";
+import { loadStore, saveStore } from "./storage.js";
 import { buildGrid } from "./logic/grid.js";
 import {
   getDateHint,
@@ -14,14 +14,53 @@ import {
   isSolved,
   solveDay
 } from "./logic/progress.js";
+import {
+  addProfile as addProfileToStore,
+  canAddProfile,
+  canDeleteProfile,
+  deleteProfile as deleteProfileFromStore,
+  getActiveProfile,
+  needsExistingName,
+  resetProgress,
+  shouldShowProfilePicker,
+  startNewSeason,
+  suggestAvatar,
+  switchProfile as switchProfileInStore,
+  updateActiveProfile,
+  updateDevice,
+  updateProfile as updateProfileInStore
+} from "./logic/profiles.js";
 import { getTask } from "./data.js";
 
 export function createGame(now = new Date()) {
-  let state = loadState(now);
-  let grid = buildGrid(state.gridSeed);
+  let store = loadStore(now);
+  let grid = buildGrid(getActiveProfile(store).gridSeed);
 
+  /** Progress of the active profile; all progress logic runs on it. */
   function getState() {
-    return state;
+    return getActiveProfile(store);
+  }
+
+  function commit(next) {
+    const previousActive = getActiveProfile(store);
+    store = next;
+    const active = getActiveProfile(store);
+    if (
+      active.id !== previousActive.id ||
+      active.gridSeed !== previousActive.gridSeed
+    ) {
+      grid = buildGrid(active.gridSeed);
+    }
+    saveStore(store);
+  }
+
+  function updateActive(update) {
+    commit(updateActiveProfile(store, update));
+  }
+
+  function applyResult(result) {
+    if (result.ok) commit(result.store);
+    return result;
   }
 
   function getGrid() {
@@ -35,19 +74,19 @@ export function createGame(now = new Date()) {
   }
 
   function getUnlocked() {
-    return getDateUnlockedDays(state, new Date(), isDevMode());
+    return getDateUnlockedDays(getState(), new Date(), isDevMode());
   }
 
   function getDateHintText() {
-    return getDateHint(state, new Date(), isDevMode());
+    return getDateHint(getState(), new Date(), isDevMode());
   }
 
   function getNextDay() {
-    return getNextPlayableDay(state, getUnlocked());
+    return getNextPlayableDay(getState(), getUnlocked());
   }
 
   function getDayState(day) {
-    return getTileState(state, day, getUnlocked());
+    return getTileState(getState(), day, getUnlocked());
   }
 
   function openDay(day) {
@@ -63,47 +102,45 @@ export function createGame(now = new Date()) {
 
   function completeDay(day) {
     if (getDayState(day) !== "available") return false;
-    state = solveDay(state, day);
-    saveState(state);
+    updateActive((profile) => solveDay(profile, day));
     return true;
   }
 
   function reset() {
-    state = resetProgress(state, new Date());
-    grid = buildGrid(state.gridSeed);
-    saveState(state);
+    updateActive((profile) => resetProgress(profile, new Date()));
   }
 
   function startSeason() {
-    state = startNewSeason(state, new Date());
-    grid = buildGrid(state.gridSeed);
-    saveState(state);
+    updateActive((profile) => startNewSeason(profile, new Date()));
   }
 
-  function shouldPromptNewSeason(now = new Date()) {
+  function shouldPromptNewSeason(date = new Date()) {
+    const profile = getState();
     return (
-      state.season < now.getFullYear() &&
-      state.seasonPromptDismissedYear !== now.getFullYear()
+      profile.season < date.getFullYear() &&
+      profile.seasonPromptDismissedYear !== date.getFullYear()
     );
   }
 
   function dismissSeasonPrompt(year) {
-    state = { ...state, seasonPromptDismissedYear: year };
-    saveState(state);
+    updateActive((profile) => ({ ...profile, seasonPromptDismissedYear: year }));
+  }
+
+  function getDevice() {
+    return store.device;
   }
 
   function markIntroSeen() {
-    state = { ...state, introSeen: true };
-    saveState(state);
+    commit(updateDevice(store, { introSeen: true }));
   }
 
   function setSoundEnabled(enabled) {
-    state = { ...state, soundEnabled: enabled };
-    saveState(state);
+    commit(updateDevice(store, { soundEnabled: enabled }));
   }
 
   return {
     getState,
+    getDevice,
     getGrid,
     getUnlocked,
     getDateHint: getDateHintText,
@@ -117,9 +154,23 @@ export function createGame(now = new Date()) {
     dismissSeasonPrompt,
     markIntroSeen,
     setSoundEnabled,
-    isSolved: (day) => isSolved(state, day),
-    isComplete: () => state.solvedDays.length === TOTAL_DAYS,
-    getSolvedCount: () => getSolvedCount(state),
-    getProgressPercent: () => getProgressPercent(state)
+    isSolved: (day) => isSolved(getState(), day),
+    isComplete: () => getState().solvedDays.length === TOTAL_DAYS,
+    getSolvedCount: () => getSolvedCount(getState()),
+    getProgressPercent: () => getProgressPercent(getState()),
+
+    // Profiles
+    getProfiles: () => store.profiles,
+    getActiveProfile: () => getActiveProfile(store),
+    isFamilyMode: () => shouldShowProfilePicker(store),
+    needsExistingName: () => needsExistingName(store),
+    canAddProfile: () => canAddProfile(store),
+    canDeleteProfile: () => canDeleteProfile(store),
+    suggestAvatar: () => suggestAvatar(store.profiles),
+    getProfileSolvedCount: (profile) => getSolvedCount(profile),
+    addProfile: (input) => applyResult(addProfileToStore(store, input, new Date())),
+    updateProfile: (id, patch) => applyResult(updateProfileInStore(store, id, patch)),
+    deleteProfile: (id) => applyResult(deleteProfileFromStore(store, id)),
+    switchProfile: (id) => applyResult(switchProfileInStore(store, id))
   };
 }

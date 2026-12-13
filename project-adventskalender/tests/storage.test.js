@@ -1,92 +1,106 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  createInitialState,
-  normalizeState,
-  resetProgress,
-  startNewSeason
+  LEGACY_STORAGE_KEY,
+  STORAGE_KEY,
+  loadStore,
+  saveStore
 } from "../js/storage.js";
+import { addProfile } from "../js/logic/profiles.js";
 
-const at = (iso) => new Date(`${iso}T12:00:00`);
+const NOW = new Date("2026-12-13T12:00:00");
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+function memoryStorage(initial = {}, { failWrites = false } = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    data,
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => {
+      if (failWrites) throw new Error("QuotaExceededError");
+      data.set(key, String(value));
+    },
+    removeItem: (key) => data.delete(key)
+  };
+}
 
-describe("storage state", () => {
-  it("creates a valid initial state", () => {
-    const state = createInitialState(at("2026-12-12"));
+const legacyState = {
+  version: 1,
+  season: 2026,
+  solvedDays: [1, 2, 3, 4, 5],
+  gridSeed: 987654,
+  soundEnabled: true,
+  introSeen: true,
+  seasonPromptDismissedYear: null
+};
 
-    expect(state.version).toBe(1);
-    expect(state.season).toBe(2026);
-    expect(state.solvedDays).toEqual([]);
-    expect(state.soundEnabled).toBe(false);
-    expect(state.introSeen).toBe(false);
-    expect(state.seasonPromptDismissedYear).toBeNull();
-    expect(Number.isInteger(state.gridSeed)).toBe(true);
+describe("loadStore", () => {
+  it("creates a fresh store when nothing is stored", () => {
+    const storage = memoryStorage();
+    const store = loadStore(NOW, storage);
+    expect(store.profiles).toHaveLength(1);
+    expect(storage.data.size).toBe(0);
   });
 
-  it("normalizes corrupt state", () => {
-    const state = normalizeState(
-      {
-        season: 2025,
-        solvedDays: [3, 3, 99, "2", 1],
-        gridSeed: 42,
-        soundEnabled: true,
-        introSeen: "false",
-        seasonPromptDismissedYear: 2027
-      },
-      at("2026-12-12")
+  it("migrates the legacy state and removes the old key afterwards", () => {
+    const storage = memoryStorage({
+      [LEGACY_STORAGE_KEY]: JSON.stringify(legacyState)
+    });
+
+    const store = loadStore(NOW, storage);
+
+    expect(store.profiles[0].solvedDays).toEqual([1, 2, 3, 4, 5]);
+    expect(store.profiles[0].gridSeed).toBe(987654);
+    expect(store.device).toEqual({ soundEnabled: true, introSeen: true });
+    expect(storage.data.has(LEGACY_STORAGE_KEY)).toBe(false);
+    expect(JSON.parse(storage.data.get(STORAGE_KEY))).toEqual(store);
+  });
+
+  it("keeps the legacy key when the new format cannot be saved", () => {
+    const storage = memoryStorage(
+      { [LEGACY_STORAGE_KEY]: JSON.stringify(legacyState) },
+      { failWrites: true }
     );
 
-    expect(state.season).toBe(2025);
-    expect(state.solvedDays).toEqual([1, 2, 3]);
-    expect(state.gridSeed).toBe(42);
-    expect(state.soundEnabled).toBe(true);
-    expect(state.introSeen).toBe(false);
-    expect(state.seasonPromptDismissedYear).toBe(2027);
+    const store = loadStore(NOW, storage);
+
+    expect(store.profiles[0].solvedDays).toEqual([1, 2, 3, 4, 5]);
+    expect(storage.data.get(LEGACY_STORAGE_KEY)).toBe(JSON.stringify(legacyState));
+    expect(storage.data.has(STORAGE_KEY)).toBe(false);
   });
 
-  it("falls back for invalid input", () => {
-    for (const value of [null, "kaputt", 42, [], {}]) {
-      const state = normalizeState(value, at("2026-12-12"));
-      expect(state.solvedDays).toEqual([]);
-      expect(state.season).toBe(2026);
-    }
+  it("prefers the new format over leftover legacy data", () => {
+    const family = addProfile(loadStore(NOW, memoryStorage()), {
+      existingName: "Ich",
+      name: "Lena"
+    }).store;
+    const storage = memoryStorage({
+      [STORAGE_KEY]: JSON.stringify(family),
+      [LEGACY_STORAGE_KEY]: JSON.stringify(legacyState)
+    });
+
+    const store = loadStore(NOW, storage);
+    expect(store.profiles.map((p) => p.name)).toEqual(["Ich", "Lena"]);
   });
 
-  it("resets progress but keeps settings", () => {
-    vi.spyOn(Math, "random")
-      .mockReturnValueOnce(0.1)
-      .mockReturnValueOnce(0.2);
-
-    const state = {
-      ...createInitialState(at("2026-12-12")),
-      solvedDays: [1, 2],
-      soundEnabled: true,
-      introSeen: true,
-      seasonPromptDismissedYear: 2026
-    };
-    const reset = resetProgress(state, at("2027-01-01"));
-
-    expect(reset.solvedDays).toEqual([]);
-    expect(reset.season).toBe(2027);
-    expect(reset.soundEnabled).toBe(true);
-    expect(reset.introSeen).toBe(true);
-    expect(reset.seasonPromptDismissedYear).toBeNull();
-    expect(reset.gridSeed).not.toBe(state.gridSeed);
+  it("falls back to a fresh store for corrupt JSON", () => {
+    const storage = memoryStorage({ [STORAGE_KEY]: "{kaputt" });
+    expect(loadStore(NOW, storage).profiles).toHaveLength(1);
   });
 
-  it("starts a new season", () => {
-    const state = {
-      ...createInitialState(at("2026-12-12")),
-      solvedDays: [1, 2],
-      soundEnabled: true
-    };
-    const fresh = startNewSeason(state, at("2027-12-01"));
+  it("works without any storage", () => {
+    expect(loadStore(NOW, null).profiles).toHaveLength(1);
+  });
+});
 
-    expect(fresh.solvedDays).toEqual([]);
-    expect(fresh.season).toBe(2027);
-    expect(fresh.soundEnabled).toBe(true);
-    expect(fresh.seasonPromptDismissedYear).toBeNull();
+describe("saveStore", () => {
+  it("round-trips the store", () => {
+    const storage = memoryStorage();
+    const store = loadStore(NOW, storage);
+    expect(saveStore(store, storage)).toBe(true);
+    expect(loadStore(NOW, storage)).toEqual(store);
+  });
+
+  it("reports failed writes", () => {
+    const storage = memoryStorage({}, { failWrites: true });
+    expect(saveStore(loadStore(NOW, storage), storage)).toBe(false);
   });
 });
