@@ -138,3 +138,15 @@ describe('special card tooltips', () => {
     )
   })
 })
+
+describe('"Tres!" without time pressure', () => {
+  it('can be called before playing the second-to-last card', async () => {
+    vi.useFakeTimers()
+    renderGame(makeState([[card('red', 'number', 7), card('blue', 'number', 2)], filler(3)]))
+    act(() => screen.getByRole('button', { name: 'Tres!' }).click())
+    expect(screen.getByRole('button', { name: 'Tres! gerufen ✓' })).toBeDisabled()
+    act(() => screen.getByRole('button', { name: 'Koralle 7' }).click())
+    await act(() => vi.advanceTimersByTimeAsync(BOT_TURN_DELAY_MS))
+    expect(screen.getByRole('list', { name: 'Deine Hand: 1 Karte' })).toBeInTheDocument()
+  })
+})

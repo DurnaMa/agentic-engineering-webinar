@@ -4,7 +4,8 @@
 
 - Bots spielen jetzt mit Strategie: Sonderkarten zuerst, sie halten ihre häufigste Farbe, Farbwahl-Karten heben sie sich auf
 - Bots stapeln bei offener Strafe immer, wenn sie können (+2 vor +4), und sehen nie fremde Karten
-- „Tres!“-Ruf: Nach der vorletzten Karte erscheint der Tres!-Button; wer ihn bis zum nächsten Zug vergisst, zieht 2 Strafkarten
+- „Tres!“-Ruf ohne Zeitdruck: Mit 2 Handkarten rufst du in deinem Zug in Ruhe „Tres!“ und legst dann die vorletzte Karte; wer es vergisst, kann bis zum nächsten Zug nachrufen, sonst gibt es 2 Strafkarten
+- Das Regel-Overlay erklärt jetzt auch den „Tres!“-Ruf
 - Bots rufen „Tres!“ automatisch
 - Erklär-Tooltips für alle Sonderkarten (Hover und Tastatur-Fokus)
 - Accessibility: Der aktive Gegner ist auch per Text markiert („ist dran“); nach dem eigenen Zug springt der Tastatur-Fokus sinnvoll weiter

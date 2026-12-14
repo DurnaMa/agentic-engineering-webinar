@@ -54,3 +54,21 @@ export function seatAfter(state: GameState, steps: number): number {
   const count = state.players.length
   return (((state.currentPlayerIndex + steps * state.direction) % count) + count) % count
 }
+
+export const TRES_HAND_SIZE = 1
+const TRES_ANNOUNCE_HAND_SIZE = 2
+
+/**
+ * "Tres!" can be called without time pressure during the own turn with two cards left,
+ * or afterwards in the open window until the next turn begins.
+ */
+export function canCallTres(state: GameState, playerIndex: number): boolean {
+  if (state.phase !== 'playing') return false
+  const call = state.tresCall
+  if (call?.playerIndex === playerIndex) return !call.called
+  const handSize = state.players[playerIndex].hand.length
+  const alreadyAnnounced = state.tresAnnounced === playerIndex
+  return (
+    isPlayersTurn(state, playerIndex) && !alreadyAnnounced && handSize === TRES_ANNOUNCE_HAND_SIZE
+  )
+}

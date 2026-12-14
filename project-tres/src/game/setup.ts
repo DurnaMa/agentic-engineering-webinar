@@ -64,6 +64,7 @@ export function createRound(botCount: number, seed: number): GameState {
     winnerIndex: null,
     events: [{ type: 'round-started' }],
     tresCall: null,
+    tresAnnounced: null,
     rngState,
   }
 }

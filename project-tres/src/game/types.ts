@@ -53,6 +53,8 @@ export interface GameState {
   /** What happened in the last transition, in order (e.g. a missed-call penalty, then a move). */
   events: GameEvent[]
   tresCall: TresCall | null
+  /** Player who called "Tres!" in advance during the current turn (two cards left); null if none. */
+  tresAnnounced: number | null
   /** State of the seeded random generator, keeps the reducer pure. */
   rngState: number
 }

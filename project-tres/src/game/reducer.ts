@@ -1,12 +1,19 @@
 import { shuffle } from './random'
-import { canDraw, isCardPlayable, isPlayersTurn, penaltyOf, seatAfter } from './rules'
+import {
+  canCallTres,
+  canDraw,
+  isCardPlayable,
+  isPlayersTurn,
+  penaltyOf,
+  seatAfter,
+  TRES_HAND_SIZE,
+} from './rules'
 import { createRound } from './setup'
 import type { Card, Color, GameAction, GameEvent, GameState } from './types'
 
 const NEXT_SEAT = 1
 const SKIP_SEAT = 2
 export const TRES_PENALTY = 2
-const TRES_HAND_SIZE = 1
 
 function replaceHand(state: GameState, playerIndex: number, hand: Card[]): GameState {
   const players = state.players.map((player, index) =>
@@ -16,7 +23,12 @@ function replaceHand(state: GameState, playerIndex: number, hand: Card[]): GameS
 }
 
 function advance(state: GameState, steps: number): GameState {
-  return { ...state, currentPlayerIndex: seatAfter(state, steps), drawnCardId: null }
+  return {
+    ...state,
+    currentPlayerIndex: seatAfter(state, steps),
+    drawnCardId: null,
+    tresAnnounced: null,
+  }
 }
 
 /** Empty draw pile: everything below the top discard is reshuffled into a new draw pile. */
@@ -84,22 +96,22 @@ function playCard(state: GameState, playerIndex: number, cardId: string, chosenC
 function openTresWindow(state: GameState, playerIndex: number): GameState {
   if (state.players[playerIndex].hand.length !== TRES_HAND_SIZE) return state
   const isBot = state.players[playerIndex].isBot
+  const announced = state.tresAnnounced === playerIndex
   const events: GameEvent[] = isBot ? [{ type: 'tres-called', playerIndex }] : []
   return {
     ...state,
-    tresCall: { playerIndex, called: isBot },
+    tresCall: { playerIndex, called: isBot || announced },
     events: [...state.events, ...events],
   }
 }
 
 function callTres(state: GameState, playerIndex: number): GameState {
+  if (!canCallTres(state, playerIndex)) return state
   const call = state.tresCall
-  if (state.phase !== 'playing' || call?.playerIndex !== playerIndex || call.called) return state
-  return {
-    ...state,
-    tresCall: { ...call, called: true },
-    events: [...state.events, { type: 'tres-called', playerIndex }],
-  }
+  const events: GameEvent[] = [...state.events, { type: 'tres-called', playerIndex }]
+  if (call?.playerIndex === playerIndex)
+    return { ...state, tresCall: { ...call, called: true }, events }
+  return { ...state, tresAnnounced: playerIndex, events }
 }
 
 /**
@@ -129,6 +141,7 @@ function finishRound(state: GameState, winnerIndex: number): GameState {
     pendingPenalty: 0,
     drawnCardId: null,
     tresCall: null,
+    tresAnnounced: null,
   }
 }
 

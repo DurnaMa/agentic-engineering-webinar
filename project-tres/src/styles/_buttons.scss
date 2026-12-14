@@ -54,6 +54,17 @@
     animation: tres-pulse 900ms ease-in-out infinite alternate;
   }
 
+  &--tres-done {
+    border-color: var(--color-accent);
+    background: transparent;
+    color: var(--color-accent);
+
+    &:disabled {
+      cursor: default;
+      opacity: 1;
+    }
+  }
+
   &--large {
     min-height: 3.25rem;
     padding-inline: var(--space-8);

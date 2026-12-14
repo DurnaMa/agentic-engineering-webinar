@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gameReducer } from './reducer'
-import { canDraw, isCardPlayable } from './rules'
+import { canCallTres, canDraw, isCardPlayable } from './rules'
 import { card, filler, makeState } from './testUtils'
 
 const play = (
@@ -325,5 +325,40 @@ describe('"Tres!" call', () => {
     )
     expect(next.tresCall).toEqual({ playerIndex: 1, called: true })
     expect(next.events).toContainEqual({ type: 'tres-called', playerIndex: 1 })
+  })
+})
+
+describe('"Tres!" in advance (no time pressure)', () => {
+  const twoCards = () => [card('red', 'number', 1), card('green', 'number', 9)]
+
+  it('can be called during the own turn with two cards and protects the next play', () => {
+    const hand = twoCards()
+    const state = makeState([hand, [card('red', 'number', 4), ...filler(2)]])
+    expect(canCallTres(state, 0)).toBe(true)
+    const announced = gameReducer(state, { type: 'CALL_TRES', playerIndex: 0 })
+    expect(announced.tresAnnounced).toBe(0)
+    expect(canCallTres(announced, 0)).toBe(false)
+    const afterPlay = gameReducer(announced, play(0, hand[0].id))
+    expect(afterPlay.tresCall).toEqual({ playerIndex: 0, called: true })
+    expect(afterPlay.tresAnnounced).toBeNull()
+    const botPlays = gameReducer(afterPlay, play(1, afterPlay.players[1].hand[0].id))
+    expect(botPlays.players[0].hand).toHaveLength(1)
+  })
+
+  it('is not possible with more than two cards or outside the own turn', () => {
+    expect(canCallTres(makeState([filler(3), filler(3)]), 0)).toBe(false)
+    expect(canCallTres(makeState([twoCards(), filler(3)], { currentPlayerIndex: 1 }), 0)).toBe(
+      false,
+    )
+  })
+
+  it('expires when the turn ends without going down to one card', () => {
+    const state = makeState([[card('blue', 'number', 1), card('blue', 'number', 2)], filler(3)], {
+      drawPile: [card('green', 'number', 3)],
+    })
+    const announced = gameReducer(state, { type: 'CALL_TRES', playerIndex: 0 })
+    const afterDraw = gameReducer(announced, { type: 'DRAW_CARD', playerIndex: 0 })
+    expect(afterDraw.currentPlayerIndex).toBe(1)
+    expect(afterDraw.tresAnnounced).toBeNull()
   })
 })
