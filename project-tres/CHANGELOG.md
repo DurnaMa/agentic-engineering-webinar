@@ -1,5 +1,14 @@
 # Changelog – tres
 
+## [2026-12-14] Epic 3b – Accounts & Statistik
+
+- Optionaler Account mit E-Mail, Passwort und eindeutigem Anzeigenamen – ohne Account weiterhin als Gast spielbar
+- „Mein Konto“ mit Statistik: gespielte und gewonnene Runden samt Siegquote je Schwierigkeit, aktuelle und längste Siegesserie
+- Wer eine begonnene Runde verlässt, bekommt sie als Niederlage gewertet
+- Abmelden, Passwort vergessen (Link per E-Mail) und Account löschen inklusive aller Daten
+- Datenschutzhinweis bei der Registrierung; Hinweis, falls die Statistik nicht gespeichert werden konnte
+- Anleitung und SQL-Datei zum Einrichten des Supabase-Projekts (`supabase/README.md`)
+
 ## [2026-12-14] Epic 3a – Bot-Schwierigkeit & Soundeffekte
 
 - Drei Schwierigkeitsstufen für die Bots, wählbar auf dem Startbildschirm: Leicht, Mittel, Schwer
