@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AccountButton } from '../account/AccountButton'
 import { DIFFICULTIES } from '../game/bot'
 import { MAX_BOTS, MIN_BOTS } from '../game/setup'
 import { DIFFICULTY_LABELS, type Settings } from '../ui/settings'
@@ -82,6 +83,7 @@ export function StartScreen({
           Spiel starten
         </button>
         <div className="start__secondary">
+          <AccountButton />
           <button type="button" className="button button--ghost" onClick={() => setRulesOpen(true)}>
             Wie spielt man?
           </button>
