@@ -290,7 +290,8 @@ describe('"Tres!" call', () => {
       play(0, hand[0].id),
     )
     const called = gameReducer(afterPlay, { type: 'CALL_TRES', playerIndex: 0 })
-    expect(called.events).toEqual([{ type: 'tres-called', playerIndex: 0 }])
+    expect(called.events.at(-1)).toEqual({ type: 'tres-called', playerIndex: 0 })
+    expect(called.events[0]).toMatchObject({ type: 'played' })
     const botPlays = gameReducer(called, play(1, called.players[1].hand[0].id))
     expect(botPlays.players[0].hand).toHaveLength(1)
   })

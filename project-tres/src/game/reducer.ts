@@ -98,7 +98,7 @@ function callTres(state: GameState, playerIndex: number): GameState {
   return {
     ...state,
     tresCall: { ...call, called: true },
-    events: [{ type: 'tres-called', playerIndex }],
+    events: [...state.events, { type: 'tres-called', playerIndex }],
   }
 }
 
