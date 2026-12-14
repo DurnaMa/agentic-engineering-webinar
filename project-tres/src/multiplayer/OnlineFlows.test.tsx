@@ -5,6 +5,8 @@ import { App } from '../App'
 import { MemoryAccountService } from '../account/memoryAccountService'
 import { redactForViewer } from '../game/redact'
 import { createRoundForSeats } from '../game/setup'
+import { card, filler, makeState } from '../game/testUtils'
+import type { GameState } from '../game/types'
 import type { SocketLike } from './client'
 import type { ServerMessage, TableSnapshot } from './protocol'
 
@@ -151,7 +153,7 @@ describe('playing online', () => {
     { name: 'Kim', isBot: false },
   ]
 
-  async function startedGame() {
+  async function startedGame(preset?: GameState) {
     render(
       <App
         accountService={await signedInService()}
@@ -161,7 +163,7 @@ describe('playing online', () => {
       />,
     )
     const socket = await connectAndWelcome()
-    const game = { ...createRoundForSeats(seats, 7), currentPlayerIndex: 1 }
+    const game = preset ?? { ...createRoundForSeats(seats, 7), currentPlayerIndex: 1 }
     const table = lobbySnapshot({
       phase: 'playing',
       mySeat: 1,
@@ -190,21 +192,16 @@ describe('playing online', () => {
 
   it('sends moves without a seat number', async () => {
     const user = userEvent.setup()
-    const { socket } = await startedGame()
-    const hand = within(screen.getByRole('list', { name: 'Deine Hand: 7 Karten' }))
-    const playable = hand.getAllByRole('button').find((button) => !button.hasAttribute('disabled'))
-    if (playable) {
-      await user.click(playable)
-      const colorDialog = screen.queryByRole('dialog', { name: /Farbe/ })
-      if (colorDialog) await user.click(within(colorDialog).getAllByRole('button')[0])
-      const sent = socket.sent.at(-1) as { type: string; action: Record<string, unknown> }
-      expect(sent.type).toBe('action')
-      expect(sent.action.type).toBe('PLAY_CARD')
-      expect(sent.action).not.toHaveProperty('playerIndex')
-    } else {
-      await user.click(screen.getByRole('button', { name: 'Karte ziehen' }))
-      expect(socket.sent.at(-1)).toEqual({ type: 'action', action: { type: 'DRAW_CARD' } })
-    }
+    const red7 = card('red', 'number', 7)
+    const fixed = makeState([filler(3), [red7, card('blue', 'number', 2)]], {
+      currentPlayerIndex: 1,
+    })
+    const { socket } = await startedGame(fixed)
+    await user.click(screen.getByRole('button', { name: 'Koralle 7' }))
+    expect(socket.sent.at(-1)).toEqual({
+      type: 'action',
+      action: { type: 'PLAY_CARD', cardId: red7.id },
+    })
   })
 
   it('asks before leaving a running round', async () => {
