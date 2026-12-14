@@ -8,17 +8,23 @@ import './Board.scss'
 
 const MAX_VISIBLE_BACKS = 8
 
-export function OpponentList({ state }: { state: GameState }) {
+export function OpponentList({
+  state,
+  viewerIndex = HUMAN_INDEX,
+}: {
+  state: GameState
+  viewerIndex?: number
+}) {
   const opponents = state.players
     .map((player, index) => ({ player, index }))
-    .filter(({ index }) => index !== HUMAN_INDEX)
+    .filter(({ index }) => index !== viewerIndex)
   return (
     <ul className="opponents" aria-label="Gegner">
       {opponents.map(({ player, index }) => {
         const active = state.phase === 'playing' && state.currentPlayerIndex === index
         return (
           <li
-            key={player.name}
+            key={index}
             className={`opponent ${active ? 'opponent--active' : ''}`}
             aria-current={active ? 'true' : undefined}
           >

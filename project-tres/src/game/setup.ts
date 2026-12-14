@@ -47,16 +47,29 @@ function revealStartCard(pile: Card[], rngState: number) {
 }
 
 export function createRound(botCount: number, seed: number): GameState {
+  return createRoundForSeats(createPlayers(clampBotCount(botCount)), seed)
+}
+
+export interface SeatSetup {
+  name: string
+  isBot: boolean
+}
+
+/** Starts a round for any seating (2–4 players), e.g. a multiplayer table; seat 0 begins. */
+export function createRoundForSeats(seats: readonly SeatSetup[], seed: number): GameState {
   const shuffled = shuffle(createDeck(), seed)
   const pile = [...shuffled.items]
-  const players = deal(createPlayers(clampBotCount(botCount)), pile)
+  const players = deal(
+    seats.map((seat) => ({ name: seat.name, isBot: seat.isBot, hand: [] })),
+    pile,
+  )
   const { startCard, drawPile, rngState } = revealStartCard(pile, shuffled.rngState)
   return {
     players,
     drawPile,
     discardPile: [startCard],
     currentColor: startCard.color as GameState['currentColor'],
-    currentPlayerIndex: HUMAN_INDEX,
+    currentPlayerIndex: 0,
     direction: 1,
     pendingPenalty: 0,
     drawnCardId: null,
