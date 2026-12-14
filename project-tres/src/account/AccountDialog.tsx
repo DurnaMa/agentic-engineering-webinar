@@ -31,6 +31,7 @@ function StatsTable({ stats }: { stats: StatsSnapshot }) {
             <th scope="col">Bots</th>
             <th scope="col">Gespielt</th>
             <th scope="col">Gewonnen</th>
+            <th scope="col">Verloren</th>
             <th scope="col">Quote</th>
           </tr>
         </thead>
@@ -40,6 +41,7 @@ function StatsTable({ stats }: { stats: StatsSnapshot }) {
               <th scope="row">{DIFFICULTY_LABELS[row.difficulty]}</th>
               <td>{row.played}</td>
               <td>{row.won}</td>
+              <td>{row.played - row.won}</td>
               <td>{formatRate(row.played, row.won)}</td>
             </tr>
           ))}
@@ -49,6 +51,7 @@ function StatsTable({ stats }: { stats: StatsSnapshot }) {
             <th scope="row">Gesamt</th>
             <td>{total.played}</td>
             <td>{total.won}</td>
+            <td>{total.played - total.won}</td>
             <td>{formatRate(total.played, total.won)}</td>
           </tr>
         </tfoot>

@@ -1,5 +1,10 @@
 # Changelog – tres
 
+## [2026-12-14] Statistik: Niederlagen
+
+- „Mein Konto“ zeigt jetzt auch verlorene Runden je Schwierigkeit und gesamt
+- Anleitung für die Sicherheitsprobe im Supabase SQL-Editor ergänzt
+
 ## [2026-12-14] Epic 3b – Accounts & Statistik
 
 - Optionaler Account mit E-Mail, Passwort und eindeutigem Anzeigenamen – ohne Account weiterhin als Gast spielbar

@@ -60,25 +60,61 @@ Funktionsrechte aus Schritt 2.
 
 ## 5. Handprüfung (Checkliste)
 
-- [ ] Startbildschirm zeigt „👤 Anmelden“.
-- [ ] Registrieren mit neuem Anzeigenamen → (bei abgeschalteter Bestätigung) direkt angemeldet, der
+- [x] Startbildschirm zeigt „👤 Anmelden“.
+- [x] Registrieren mit neuem Anzeigenamen → (bei abgeschalteter Bestätigung) direkt angemeldet, der
       Button zeigt den Namen. In **Authentication → Users** steht der neue User, in `profiles` die
       Zeile mit dem Anzeigenamen.
-- [ ] Zweite Registrierung mit gleichem Anzeigenamen (andere Groß-/Kleinschreibung) → „Dieser
+- [x] Zweite Registrierung mit gleichem Anzeigenamen (andere Groß-/Kleinschreibung) → „Dieser
       Anzeigename ist schon vergeben.“
-- [ ] Eine Runde auf „Schwer“ spielen → „Mein Konto“ zeigt sie in der Zeile „Schwer“.
+- [x] Eine Runde auf „Schwer“ spielen → „Mein Konto“ zeigt sie in der Zeile „Schwer“.
 - [ ] Runde nach dem ersten eigenen Zug über „Zum Startbildschirm“ verlassen → zählt als Niederlage,
       aktuelle Serie ist 0.
-- [ ] Abmelden und mit falschem Passwort anmelden → „E-Mail oder Passwort ist falsch.“
-- [ ] (Mit SMTP) „Passwort vergessen?“ → Mail kommt an, Link öffnet tres mit „Neues Passwort
+- [x] Abmelden und mit falschem Passwort anmelden → „E-Mail oder Passwort ist falsch.“
+- [x] (Mit SMTP) „Passwort vergessen?“ → Mail kommt an, Link öffnet tres mit „Neues Passwort
       festlegen“.
-- [ ] (Mit Bestätigung an) Registrieren → Hinweis „Bitte bestätige deine E-Mail-Adresse“, Anmelden
+- [x] (Mit Bestätigung an) Registrieren → Hinweis „Bitte bestätige deine E-Mail-Adresse“, Anmelden
       erst nach Klick auf den Link möglich.
-- [ ] „Account löschen“ → User verschwindet aus **Authentication → Users**, `profiles` und
+- [x] „Account löschen“ → User verschwindet aus **Authentication → Users**, `profiles` und
       `player_stats` haben keine Zeilen mehr dafür.
-- [ ] Sicherheitsprobe im SQL Editor (als Rolle `authenticated` geht das nur über die API): Ein
-      direkter `insert`/`update` aus dem Browser auf `player_stats` schlägt fehl – nur die Funktion
-      `record_game_result` schreibt.
+- [ ] Sicherheitsprobe (siehe Abschnitt 6): Direktes Schreiben in die Tabellen wird abgelehnt.
+
+## 6. Sicherheitsprobe im SQL Editor
+
+Damit prüfst du, dass ein angemeldeter Nutzer die Zähler **nicht** direkt ändern kann, sondern nur
+über `record_game_result`. Du brauchst dafür keinen eigenen Server.
+
+1. Unter **Authentication → Users** die **User UID** deines Test-Accounts kopieren.
+2. Im **SQL Editor** eine neue Query mit folgendem Inhalt öffnen, `DEINE-USER-ID` an beiden Stellen
+   ersetzen und **Run** klicken:
+
+```sql
+begin;
+-- So tun, als käme die Anfrage vom Browser eines angemeldeten Nutzers:
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"DEINE-USER-ID","role":"authenticated"}', true);
+
+-- Schummelversuch: 99 Siege direkt eintragen
+insert into public.player_stats (user_id, difficulty, played, won)
+values ('DEINE-USER-ID', 'easy', 99, 99);
+rollback;
+```
+
+**Erwartet:** Fehler `permission denied for table player_stats`. Dann ist alles richtig abgesichert.
+Das `rollback` sorgt dafür, dass in keinem Fall etwas gespeichert bleibt.
+
+3. Gegenprobe, dass der erlaubte Weg funktioniert (wird ebenfalls zurückgerollt):
+
+```sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"DEINE-USER-ID","role":"authenticated"}', true);
+select public.record_game_result('easy', true);
+select difficulty, played, won from public.player_stats;
+rollback;
+```
+
+**Erwartet:** Die Zeile `easy` zeigt eine gespielte und gewonnene Runde mehr; nach dem `rollback`
+ist sie wieder verschwunden.
 
 ## Hinweis zum Free-Plan
 

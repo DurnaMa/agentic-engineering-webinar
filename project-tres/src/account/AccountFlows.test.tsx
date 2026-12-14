@@ -114,7 +114,7 @@ describe('statistics', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Mein Konto: Kim' }))
     const hardRow = await screen.findByRole('row', { name: /Schwer/ })
-    expect(hardRow).toHaveTextContent('Schwer11100 %')
+    expect(hardRow).toHaveTextContent('Schwer110100 %')
   })
 
   it('counts leaving a started round as a loss', async () => {
@@ -126,6 +126,8 @@ describe('statistics', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Koralle 7' }))
     await user.click(screen.getByRole('button', { name: 'Zum Startbildschirm' }))
+    await user.click(await screen.findByRole('button', { name: 'Mein Konto: Kim' }))
+    expect(await screen.findByRole('row', { name: /Schwer/ })).toHaveTextContent('Schwer1010 %')
     const stats = await service.loadStats()
     expect(stats.perDifficulty.find((row) => row.difficulty === 'hard')).toMatchObject({
       played: 1,
