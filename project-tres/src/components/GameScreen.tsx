@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react'
+import { AccountButton } from '../account/AccountButton'
+import { useRoundRecording } from '../account/useRoundRecording'
 import { gameReducer } from '../game/reducer'
 import { isCardPlayable, isPlayersTurn } from '../game/rules'
 import { createRound, HUMAN_INDEX } from '../game/setup'
-import type { Card, Color, GameState } from '../game/types'
+import type { Card, Color, GameAction, GameState } from '../game/types'
 import { useBotTurns } from '../hooks/useBotTurns'
 import { useGameSounds } from '../hooks/useGameSounds'
 import { DIFFICULTY_LABELS, type Settings } from '../ui/settings'
@@ -42,14 +44,20 @@ export function GameScreen({
   onExit,
   initialState,
 }: GameScreenProps) {
-  const [state, dispatch] = useReducer(
+  const [state, dispatchState] = useReducer(
     gameReducer,
     initialState,
     (preset) => preset ?? createRound(botCount, createSeed()),
   )
   const [rulesOpen, setRulesOpen] = useState(false)
   const [wildCardId, setWildCardId] = useState<string | null>(null)
-  useBotTurns(state, dispatch, rulesOpen, settings.difficulty)
+  const recording = useRoundRecording(state, settings.difficulty)
+  /** Every action of the human goes through here, so an abandoned round can count as lost. */
+  const dispatch = (action: GameAction) => {
+    recording.markHumanAction()
+    dispatchState(action)
+  }
+  useBotTurns(state, dispatchState, rulesOpen, settings.difficulty)
   useGameSounds(state, settings.soundEnabled)
 
   const myTurn = isPlayersTurn(state, HUMAN_INDEX)
@@ -74,7 +82,14 @@ export function GameScreen({
       })
     setWildCardId(null)
   }
-  const newRound = () => dispatch({ type: 'NEW_ROUND', botCount, seed: createSeed() })
+  const newRound = () => {
+    recording.resetForNewRound()
+    dispatchState({ type: 'NEW_ROUND', botCount, seed: createSeed() })
+  }
+  const exit = () => {
+    recording.recordAbort()
+    onExit()
+  }
 
   return (
     <div className="game">
@@ -84,6 +99,7 @@ export function GameScreen({
           <span className="game__difficulty">Bots: {DIFFICULTY_LABELS[settings.difficulty]}</span>
         </div>
         <div className="game__header-actions">
+          <AccountButton />
           <SoundToggle
             enabled={settings.soundEnabled}
             onToggle={() => onSettingsChange({ ...settings, soundEnabled: !settings.soundEnabled })}
@@ -91,7 +107,7 @@ export function GameScreen({
           <button type="button" className="button button--ghost" onClick={() => setRulesOpen(true)}>
             Wie spielt man?
           </button>
-          <button type="button" className="button button--ghost" onClick={onExit}>
+          <button type="button" className="button button--ghost" onClick={exit}>
             Zum Startbildschirm
           </button>
         </div>
@@ -134,7 +150,7 @@ export function GameScreen({
       <Modal open={state.phase === 'round-over'} title={describeWinner(state)}>
         <p>Noch eine Runde mit {botCount === 1 ? 'einem Bot' : `${botCount} Bots`}?</p>
         <div className="modal__actions">
-          <button type="button" className="button button--ghost" onClick={onExit}>
+          <button type="button" className="button button--ghost" onClick={exit}>
             Zum Startbildschirm
           </button>
           <button type="button" className="button button--primary" onClick={newRound} autoFocus>
