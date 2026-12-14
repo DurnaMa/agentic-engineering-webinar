@@ -26,6 +26,11 @@ export function RulesDialog({ open, onClose }: RulesDialogProps) {
         </li>
         <li>Bei offener Strafe gilt nur: stapeln oder „Strafe aufnehmen“.</li>
         <li>Es gibt keine Anfechtung der +4.</li>
+        <li>
+          „Tres!“: Hast du nur noch 2 Karten, drücke in deinem Zug in Ruhe „Tres!“ und lege dann die
+          vorletzte Karte. Vergessen? Dann geht es noch, bis der oder die Nächste zieht – sonst gibt
+          es 2 Strafkarten.
+        </li>
         <li>Jede Farbe hat ein eigenes Zeichen: ● Koralle, ▲ Safran, ■ Petrol, ◆ Indigo.</li>
       </ul>
       <div className="modal__actions">

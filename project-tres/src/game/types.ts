@@ -26,6 +26,14 @@ export type GameEvent =
   | { type: 'drew'; playerIndex: number; count: number }
   | { type: 'took-penalty'; playerIndex: number; count: number }
   | { type: 'kept'; playerIndex: number }
+  | { type: 'tres-called'; playerIndex: number }
+  | { type: 'tres-penalty'; playerIndex: number; count: number }
+
+/** Open "Tres!" window of the player who just went down to one card. */
+export interface TresCall {
+  playerIndex: number
+  called: boolean
+}
 
 export interface GameState {
   players: Player[]
@@ -42,7 +50,11 @@ export interface GameState {
   drawnCardId: string | null
   phase: Phase
   winnerIndex: number | null
-  lastEvent: GameEvent
+  /** What happened in the last transition, in order (e.g. a missed-call penalty, then a move). */
+  events: GameEvent[]
+  tresCall: TresCall | null
+  /** Player who called "Tres!" in advance during the current turn (two cards left); null if none. */
+  tresAnnounced: number | null
   /** State of the seeded random generator, keeps the reducer pure. */
   rngState: number
 }
@@ -53,3 +65,4 @@ export type GameAction =
   | { type: 'DRAW_CARD'; playerIndex: number }
   | { type: 'KEEP_CARD'; playerIndex: number }
   | { type: 'TAKE_PENALTY'; playerIndex: number }
+  | { type: 'CALL_TRES'; playerIndex: number }

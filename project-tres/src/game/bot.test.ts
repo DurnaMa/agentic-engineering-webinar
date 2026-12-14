@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { choosePlaceholderBotAction, createBotView } from './bot'
+import { chooseBotAction, createBotView } from './bot'
 import { gameReducer } from './reducer'
 import { createRound } from './setup'
 import { card, filler, makeState } from './testUtils'
+import type { Card, GameState } from './types'
 
 describe('createBotView', () => {
   it('exposes only the own hand and card counts of others', () => {
@@ -14,38 +15,68 @@ describe('createBotView', () => {
   })
 })
 
-describe('placeholder bot', () => {
-  it('takes an open penalty', () => {
-    const state = makeState([filler(2), [card('red', 'draw-two')]], {
-      currentPlayerIndex: 1,
-      pendingPenalty: 2,
-      discardPile: [card('blue', 'draw-two')],
+describe('bot heuristic', () => {
+  const botTurn = (hand: Card[], overrides: Partial<GameState> = {}) =>
+    chooseBotAction(
+      createBotView(makeState([filler(2), hand], { currentPlayerIndex: 1, ...overrides }), 1),
+    )
+
+  it('stacks on an open penalty, preferring Draw Two over Wild Draw Four', () => {
+    const drawTwo = card('green', 'draw-two')
+    const wd4 = card('wild', 'wild-draw-four')
+    const penalty = { pendingPenalty: 2, discardPile: [card('blue', 'draw-two')] }
+    expect(botTurn([wd4, drawTwo], penalty)).toMatchObject({
+      type: 'PLAY_CARD',
+      cardId: drawTwo.id,
     })
-    expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({
+  })
+
+  it('stacks Wild Draw Four with its favourite colour when no Draw Two fits', () => {
+    const wd4 = card('wild', 'wild-draw-four')
+    const hand = [
+      wd4,
+      card('yellow', 'number', 1),
+      card('yellow', 'number', 2),
+      card('blue', 'number', 3),
+    ]
+    const penalty = { pendingPenalty: 4, discardPile: [card('wild', 'wild-draw-four')] }
+    expect(botTurn(hand, penalty)).toMatchObject({ cardId: wd4.id, chosenColor: 'yellow' })
+  })
+
+  it('takes the penalty when it cannot stack', () => {
+    const penalty = { pendingPenalty: 2, discardPile: [card('red', 'draw-two')] }
+    expect(botTurn([card('red', 'number', 3)], penalty)).toEqual({
       type: 'TAKE_PENALTY',
       playerIndex: 1,
     })
   })
 
-  it('plays the first playable card and picks the first colour for wilds', () => {
+  it('prefers coloured special cards over number cards', () => {
+    const skip = card('red', 'skip')
+    expect(botTurn([card('red', 'number', 1), skip])).toMatchObject({ cardId: skip.id })
+  })
+
+  it('keeps the colour it holds most among number cards', () => {
+    const blueFive = card('blue', 'number', 5)
+    const hand = [
+      card('red', 'number', 1),
+      blueFive,
+      card('blue', 'number', 8),
+      card('blue', 'number', 9),
+    ]
+    expect(botTurn(hand)).toMatchObject({ cardId: blueFive.id })
+  })
+
+  it('plays wild cards last and picks its most frequent colour', () => {
     const wild = card('wild', 'wild')
-    const state = makeState([filler(2), [card('blue', 'number', 1), wild]], {
-      currentPlayerIndex: 1,
-    })
-    expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({
-      type: 'PLAY_CARD',
-      playerIndex: 1,
-      cardId: wild.id,
-      chosenColor: 'red',
-    })
+    const hand = [wild, card('green', 'number', 1), card('green', 'number', 2)]
+    expect(botTurn(hand)).toMatchObject({ cardId: wild.id, chosenColor: 'green' })
+    const withNumber = [wild, card('red', 'number', 1)]
+    expect(botTurn(withNumber)).toMatchObject({ cardId: withNumber[1].id })
   })
 
   it('draws without a playable card', () => {
-    const state = makeState([filler(2), [card('blue', 'number', 1)]], { currentPlayerIndex: 1 })
-    expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({
-      type: 'DRAW_CARD',
-      playerIndex: 1,
-    })
+    expect(botTurn([card('blue', 'number', 1)])).toEqual({ type: 'DRAW_CARD', playerIndex: 1 })
   })
 
   it('finishes complete bot-only rounds without getting stuck', () => {
@@ -54,7 +85,7 @@ describe('placeholder bot', () => {
       for (let move = 0; move < 2000 && state.phase === 'playing'; move++) {
         const next = gameReducer(
           state,
-          choosePlaceholderBotAction(createBotView(state, state.currentPlayerIndex)),
+          chooseBotAction(createBotView(state, state.currentPlayerIndex)),
         )
         expect(next).not.toBe(state)
         state = next

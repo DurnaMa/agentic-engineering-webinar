@@ -107,3 +107,46 @@ describe('bots and round end', () => {
     expect(screen.getByRole('list', { name: 'Deine Hand: 7 Karten' })).toBeInTheDocument()
   })
 })
+
+describe('"Tres!" call', () => {
+  it('shows the call button after the second-to-last card and avoids the penalty', async () => {
+    const user = userEvent.setup()
+    renderGame(makeState([[card('red', 'number', 7), card('blue', 'number', 2)], filler(3)]))
+    await user.click(screen.getByRole('button', { name: 'Koralle 7' }))
+    const tresButton = screen.getByRole('button', { name: 'Tres!' })
+    expect(tresButton).toHaveFocus()
+    await user.click(tresButton)
+    expect(screen.queryByRole('button', { name: 'Tres!' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Du rufst „Tres!“/)).toBeInTheDocument()
+  })
+
+  it('draws 2 penalty cards when the call is missed before the bot moves', async () => {
+    vi.useFakeTimers()
+    renderGame(makeState([[card('red', 'number', 7), card('blue', 'number', 2)], filler(3)]))
+    act(() => screen.getByRole('button', { name: 'Koralle 7' }).click())
+    await act(() => vi.advanceTimersByTimeAsync(BOT_TURN_DELAY_MS))
+    expect(screen.getByRole('list', { name: 'Deine Hand: 3 Karten' })).toBeInTheDocument()
+    expect(screen.getByText(/Du hast „Tres!“ vergessen und ziehst 2 Karten/)).toBeInTheDocument()
+  })
+})
+
+describe('special card tooltips', () => {
+  it('describes special cards for assistive technology', () => {
+    renderGame(makeState([[card('red', 'skip'), card('blue', 'number', 2)], filler(3)]))
+    expect(screen.getByRole('button', { name: 'Koralle Aussetzen' })).toHaveAccessibleDescription(
+      'Der oder die Nächste setzt aus.',
+    )
+  })
+})
+
+describe('"Tres!" without time pressure', () => {
+  it('can be called before playing the second-to-last card', async () => {
+    vi.useFakeTimers()
+    renderGame(makeState([[card('red', 'number', 7), card('blue', 'number', 2)], filler(3)]))
+    act(() => screen.getByRole('button', { name: 'Tres!' }).click())
+    expect(screen.getByRole('button', { name: 'Tres! gerufen ✓' })).toBeDisabled()
+    act(() => screen.getByRole('button', { name: 'Koralle 7' }).click())
+    await act(() => vi.advanceTimersByTimeAsync(BOT_TURN_DELAY_MS))
+    expect(screen.getByRole('list', { name: 'Deine Hand: 1 Karte' })).toBeInTheDocument()
+  })
+})

@@ -1,5 +1,16 @@
 # Changelog – tres
 
+## [2026-12-14] Epic 2 – Bots & „Tres!“-Ruf
+
+- Bots spielen jetzt mit Strategie: Sonderkarten zuerst, sie halten ihre häufigste Farbe, Farbwahl-Karten heben sie sich auf
+- Bots stapeln bei offener Strafe immer, wenn sie können (+2 vor +4), und sehen nie fremde Karten
+- „Tres!“-Ruf ohne Zeitdruck: Mit 2 Handkarten rufst du in deinem Zug in Ruhe „Tres!“ und legst dann die vorletzte Karte; wer es vergisst, kann bis zum nächsten Zug nachrufen, sonst gibt es 2 Strafkarten
+- Das Regel-Overlay erklärt jetzt auch den „Tres!“-Ruf
+- Bots rufen „Tres!“ automatisch
+- Erklär-Tooltips für alle Sonderkarten (Hover und Tastatur-Fokus)
+- Accessibility: Der aktive Gegner ist auch per Text markiert („ist dran“); nach dem eigenen Zug springt der Tastatur-Fokus sinnvoll weiter
+- Hinweis: Eine Auswahl des Schwierigkeitsgrads (Stretch-Ziel) ist nicht enthalten
+
 ## [2026-12-14] Epic 1 – Spiel-Kern & Regeln
 
 - Startbildschirm: Anzahl der Bots (1–3) wählen und Spiel starten

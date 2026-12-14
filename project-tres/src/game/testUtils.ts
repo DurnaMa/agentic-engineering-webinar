@@ -37,7 +37,9 @@ export function makeState(hands: Card[][], overrides: Partial<GameState> = {}): 
     drawnCardId: null,
     phase: 'playing',
     winnerIndex: null,
-    lastEvent: { type: 'round-started' },
+    events: [{ type: 'round-started' }],
+    tresCall: null,
+    tresAnnounced: null,
     rngState: 42,
     ...overrides,
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gameReducer } from './reducer'
-import { canDraw, isCardPlayable } from './rules'
+import { canCallTres, canDraw, isCardPlayable } from './rules'
 import { card, filler, makeState } from './testUtils'
 
 const play = (
@@ -230,7 +230,7 @@ describe('empty draw pile', () => {
     const next = gameReducer(state, { type: 'TAKE_PENALTY', playerIndex: 0 })
     expect(next.players[0].hand).toHaveLength(3)
     expect(next.pendingPenalty).toBe(0)
-    expect(next.lastEvent).toEqual({ type: 'took-penalty', playerIndex: 0, count: 1 })
+    expect(next.events).toEqual([{ type: 'took-penalty', playerIndex: 0, count: 1 }])
   })
 })
 
@@ -257,5 +257,108 @@ describe('round end', () => {
     expect(fresh.phase).toBe('playing')
     expect(fresh.winnerIndex).toBeNull()
     expect(fresh.players).toHaveLength(4)
+  })
+})
+
+describe('"Tres!" call', () => {
+  const twoCards = () => [card('red', 'number', 1), card('green', 'number', 9)]
+
+  it('opens a window when the second-to-last card is played', () => {
+    const hand = twoCards()
+    const next = gameReducer(makeState([hand, filler(3)]), play(0, hand[0].id))
+    expect(next.tresCall).toEqual({ playerIndex: 0, called: false })
+  })
+
+  it('costs 2 cards when the next turn begins without a call', () => {
+    const hand = twoCards()
+    const afterPlay = gameReducer(
+      makeState([hand, [card('red', 'number', 4), ...filler(2)]]),
+      play(0, hand[0].id),
+    )
+    const nextTurn = gameReducer(afterPlay, { type: 'DRAW_CARD', playerIndex: 1 })
+    expect(nextTurn).toBe(afterPlay) // invalid move (bot has a fitting card) does not close the window
+    const botPlays = gameReducer(afterPlay, play(1, afterPlay.players[1].hand[0].id))
+    expect(botPlays.players[0].hand).toHaveLength(3)
+    expect(botPlays.tresCall).toBeNull()
+    expect(botPlays.events[0]).toEqual({ type: 'tres-penalty', playerIndex: 0, count: 2 })
+  })
+
+  it('costs nothing when called in time', () => {
+    const hand = twoCards()
+    const afterPlay = gameReducer(
+      makeState([hand, [card('red', 'number', 4)], filler(3)]),
+      play(0, hand[0].id),
+    )
+    const called = gameReducer(afterPlay, { type: 'CALL_TRES', playerIndex: 0 })
+    expect(called.events.at(-1)).toEqual({ type: 'tres-called', playerIndex: 0 })
+    expect(called.events[0]).toMatchObject({ type: 'played' })
+    const botPlays = gameReducer(called, play(1, called.players[1].hand[0].id))
+    expect(botPlays.players[0].hand).toHaveLength(1)
+  })
+
+  it('cannot be called by others or without an open window', () => {
+    const hand = twoCards()
+    const afterPlay = gameReducer(makeState([hand, filler(3)]), play(0, hand[0].id))
+    expect(gameReducer(afterPlay, { type: 'CALL_TRES', playerIndex: 1 })).toBe(afterPlay)
+    const fresh = makeState([filler(3), filler(3)])
+    expect(gameReducer(fresh, { type: 'CALL_TRES', playerIndex: 0 })).toBe(fresh)
+  })
+
+  it('lapses when the hand size changed before the next turn', () => {
+    const state = makeState(
+      [[card('blue', 'number', 2), ...filler(1)], [card('red', 'number', 4)]],
+      {
+        tresCall: { playerIndex: 0, called: false },
+        currentPlayerIndex: 1,
+      },
+    )
+    const next = gameReducer(state, play(1, state.players[1].hand[0].id))
+    expect(next.players[0].hand).toHaveLength(2)
+    expect(next.events.some((event) => event.type === 'tres-penalty')).toBe(false)
+  })
+
+  it('bots call automatically', () => {
+    const hand = twoCards()
+    const next = gameReducer(
+      makeState([filler(3), hand], { currentPlayerIndex: 1 }),
+      play(1, hand[0].id),
+    )
+    expect(next.tresCall).toEqual({ playerIndex: 1, called: true })
+    expect(next.events).toContainEqual({ type: 'tres-called', playerIndex: 1 })
+  })
+})
+
+describe('"Tres!" in advance (no time pressure)', () => {
+  const twoCards = () => [card('red', 'number', 1), card('green', 'number', 9)]
+
+  it('can be called during the own turn with two cards and protects the next play', () => {
+    const hand = twoCards()
+    const state = makeState([hand, [card('red', 'number', 4), ...filler(2)]])
+    expect(canCallTres(state, 0)).toBe(true)
+    const announced = gameReducer(state, { type: 'CALL_TRES', playerIndex: 0 })
+    expect(announced.tresAnnounced).toBe(0)
+    expect(canCallTres(announced, 0)).toBe(false)
+    const afterPlay = gameReducer(announced, play(0, hand[0].id))
+    expect(afterPlay.tresCall).toEqual({ playerIndex: 0, called: true })
+    expect(afterPlay.tresAnnounced).toBeNull()
+    const botPlays = gameReducer(afterPlay, play(1, afterPlay.players[1].hand[0].id))
+    expect(botPlays.players[0].hand).toHaveLength(1)
+  })
+
+  it('is not possible with more than two cards or outside the own turn', () => {
+    expect(canCallTres(makeState([filler(3), filler(3)]), 0)).toBe(false)
+    expect(canCallTres(makeState([twoCards(), filler(3)], { currentPlayerIndex: 1 }), 0)).toBe(
+      false,
+    )
+  })
+
+  it('expires when the turn ends without going down to one card', () => {
+    const state = makeState([[card('blue', 'number', 1), card('blue', 'number', 2)], filler(3)], {
+      drawPile: [card('green', 'number', 3)],
+    })
+    const announced = gameReducer(state, { type: 'CALL_TRES', playerIndex: 0 })
+    const afterDraw = gameReducer(announced, { type: 'DRAW_CARD', playerIndex: 0 })
+    expect(afterDraw.currentPlayerIndex).toBe(1)
+    expect(afterDraw.tresAnnounced).toBeNull()
   })
 })

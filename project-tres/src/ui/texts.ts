@@ -14,12 +14,36 @@ export const COLOR_INFO: Record<Color, ColorInfo> = {
   blue: { name: 'Indigo' },
 }
 
-const TYPE_INFO: Record<Exclude<CardType, 'number'>, { name: string; symbol: string }> = {
-  skip: { name: 'Aussetzen', symbol: '⊘' },
-  reverse: { name: 'Richtungswechsel', symbol: '⇄' },
-  'draw-two': { name: 'Zieh zwei', symbol: '+2' },
-  wild: { name: 'Farbwahl', symbol: '✦' },
-  'wild-draw-four': { name: 'Farbwahl Zieh vier', symbol: '+4' },
+interface TypeInfo {
+  name: string
+  symbol: string
+  /** Short explanation shown as tooltip on special cards. */
+  hint: string
+}
+
+const TYPE_INFO: Record<Exclude<CardType, 'number'>, TypeInfo> = {
+  skip: { name: 'Aussetzen', symbol: '⊘', hint: 'Der oder die Nächste setzt aus.' },
+  reverse: {
+    name: 'Richtungswechsel',
+    symbol: '⇄',
+    hint: 'Die Spielrichtung dreht sich (zu zweit wie Aussetzen).',
+  },
+  'draw-two': {
+    name: 'Zieh zwei',
+    symbol: '+2',
+    hint: 'Der oder die Nächste nimmt 2 Karten auf oder stapelt.',
+  },
+  wild: { name: 'Farbwahl', symbol: '✦', hint: 'Passt immer – du wählst die neue Farbe.' },
+  'wild-draw-four': {
+    name: 'Farbwahl Zieh vier',
+    symbol: '+4',
+    hint: 'Passt immer – du wählst die Farbe, der oder die Nächste nimmt 4 auf oder stapelt.',
+  },
+}
+
+/** Tooltip text for special cards; null for number cards. */
+export function cardHint(card: Card): string | null {
+  return card.type === 'number' ? null : TYPE_INFO[card.type].hint
 }
 
 export function cardSymbol(card: Card): string {
@@ -60,8 +84,7 @@ function describeDraw(state: GameState, event: Extract<GameEvent, { type: 'drew'
   return `${conjugate(state, event.playerIndex, 'ziehst', 'zieht')} eine Karte.`
 }
 
-export function describeEvent(state: GameState): string {
-  const event = state.lastEvent
+function describeSingleEvent(state: GameState, event: GameEvent): string {
   switch (event.type) {
     case 'round-started':
       return 'Neue Runde gestartet.'
@@ -73,7 +96,15 @@ export function describeEvent(state: GameState): string {
       return `${conjugate(state, event.playerIndex, 'nimmst', 'nimmt')} ${cardsWord(event.count)} Strafe auf.`
     case 'kept':
       return `${conjugate(state, event.playerIndex, 'behältst', 'behält')} die gezogene Karte.`
+    case 'tres-called':
+      return `${conjugate(state, event.playerIndex, 'rufst', 'ruft')} „Tres!“`
+    case 'tres-penalty':
+      return `${conjugate(state, event.playerIndex, 'hast', 'hat')} „Tres!“ vergessen und ${event.playerIndex === HUMAN_INDEX ? 'ziehst' : 'zieht'} ${cardsWord(event.count)}.`
   }
+}
+
+export function describeEvent(state: GameState): string {
+  return state.events.map((event) => describeSingleEvent(state, event)).join(' ')
 }
 
 function describeHumanTurn(state: GameState): string {

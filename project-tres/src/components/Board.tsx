@@ -28,7 +28,12 @@ export function OpponentList({ state }: { state: GameState }) {
                 <CardBack key={card.id} small />
               ))}
             </span>
-            <span className="opponent__count">{cardCountLabel(player.hand.length)}</span>
+            <span className="opponent__count">
+              {active ? 'ist dran' : cardCountLabel(player.hand.length)}
+              {active && (
+                <span className="visually-hidden">, {cardCountLabel(player.hand.length)}</span>
+              )}
+            </span>
           </li>
         )
       })}
