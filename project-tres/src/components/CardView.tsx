@@ -51,7 +51,7 @@ export function PlayableCard({ card, playable, highlighted, onPlay }: PlayableCa
         <CardFace card={card} />
       </button>
       {tooltip && (
-        <span id={tooltipId} role="tooltip" className="hand-card__tooltip">
+        <span id={tooltipId} className="hand-card__tooltip" aria-hidden="true">
           {tooltip}
         </span>
       )}
