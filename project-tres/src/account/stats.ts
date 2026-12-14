@@ -1,5 +1,13 @@
 import { DIFFICULTIES } from '../game/bot'
-import type { DifficultyStats, StatsSnapshot } from './types'
+import { DIFFICULTY_LABELS } from '../ui/settings'
+import type { DifficultyStats, StatsCategory, StatsSnapshot } from './types'
+
+export const STATS_CATEGORIES: readonly StatsCategory[] = [...DIFFICULTIES, 'multiplayer']
+
+export const STATS_CATEGORY_LABELS: Record<StatsCategory, string> = {
+  ...DIFFICULTY_LABELS,
+  multiplayer: 'Mehrspieler',
+}
 
 export interface StatsRow {
   label: string
@@ -15,7 +23,7 @@ export function winRate(played: number, won: number): number | null {
 
 /** Fills in difficulties without games so the table always shows all three levels. */
 export function completeStats(rows: DifficultyStats[]): DifficultyStats[] {
-  return DIFFICULTIES.map(
+  return STATS_CATEGORIES.map(
     (difficulty) =>
       rows.find((row) => row.difficulty === difficulty) ?? { difficulty, played: 0, won: 0 },
   )

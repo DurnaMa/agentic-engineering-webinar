@@ -275,7 +275,9 @@ export class Table {
   private withBotSeat(game: GameState, index: number): GameState {
     return {
       ...game,
-      players: game.players.map((player, i) => (i === index ? { ...player, isBot: true } : player)),
+      players: game.players.map((player, i) =>
+        i === index ? { ...player, name: `${player.name} (Bot)`, isBot: true } : player,
+      ),
     }
   }
 

@@ -16,6 +16,10 @@ interface StartScreenProps {
   settings: Settings
   onSettingsChange: (settings: Settings) => void
   onStart: () => void
+  /** Shown only when multiplayer is available (signed in, server configured). */
+  onMultiplayer?: () => void
+  /** One-off message, e.g. why the player left a table. */
+  notice?: string | null
 }
 
 function DifficultyPicker({
@@ -47,6 +51,8 @@ export function StartScreen({
   settings,
   onSettingsChange,
   onStart,
+  onMultiplayer,
+  notice,
 }: StartScreenProps) {
   const [rulesOpen, setRulesOpen] = useState(false)
   return (
@@ -61,6 +67,11 @@ export function StartScreen({
         Das Kartenfarben-Duell. Wer zuerst alle Karten los ist, gewinnt.
       </p>
 
+      {notice && (
+        <p className="start-notice" role="status">
+          {notice}
+        </p>
+      )}
       <fieldset className="segmented">
         <legend className="segmented__legend">Gegen wie viele Bots spielst du?</legend>
         {BOT_OPTIONS.map((count) => (
@@ -82,6 +93,15 @@ export function StartScreen({
         <button type="button" className="button button--primary button--large" onClick={onStart}>
           Spiel starten
         </button>
+        {onMultiplayer && (
+          <button
+            type="button"
+            className="button button--ghost button--large"
+            onClick={onMultiplayer}
+          >
+            Mit Freunden spielen
+          </button>
+        )}
         <div className="start__secondary">
           <AccountButton />
           <button type="button" className="button button--ghost" onClick={() => setRulesOpen(true)}>

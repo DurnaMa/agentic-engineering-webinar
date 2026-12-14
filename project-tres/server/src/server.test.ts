@@ -69,7 +69,7 @@ describe('game server', () => {
   it('rejects WebSockets from foreign origins', async () => {
     const port = await start()
     const client = connect(port, 'https://evil.example')
-    await expect(client.opened).rejects.toThrow()
+    await expect(client.opened).rejects.toThrow('connection failed')
   })
 
   it('rejects invalid tokens', async () => {

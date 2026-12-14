@@ -30,7 +30,12 @@ describe('stats helpers', () => {
 
   it('always lists all difficulties and sums them up', () => {
     const perDifficulty = completeStats([{ difficulty: 'hard', played: 4, won: 1 }])
-    expect(perDifficulty.map((row) => row.difficulty)).toEqual(['easy', 'medium', 'hard'])
+    expect(perDifficulty.map((row) => row.difficulty)).toEqual([
+      'easy',
+      'medium',
+      'hard',
+      'multiplayer',
+    ])
     expect(totalStats({ perDifficulty, currentStreak: 0, bestStreak: 0 })).toEqual({
       played: 4,
       won: 1,
@@ -56,6 +61,7 @@ describe('MemoryAccountService', () => {
       { difficulty: 'easy', played: 1, won: 1 },
       { difficulty: 'medium', played: 0, won: 0 },
       { difficulty: 'hard', played: 3, won: 2 },
+      { difficulty: 'multiplayer', played: 0, won: 0 },
     ])
     expect(stats).toMatchObject({ currentStreak: 1, bestStreak: 2 })
   })
