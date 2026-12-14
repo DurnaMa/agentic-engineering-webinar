@@ -25,3 +25,7 @@ dist-ssr
 .env.local
 # Git Bash crash dumps
 *.stackdump
+
+# Game server secrets and build output
+server/.env
+server/dist
