@@ -24,6 +24,11 @@
   &--active {
     border-color: var(--color-accent);
     transform: translateY(2px);
+
+    .opponent__count {
+      color: var(--color-accent);
+      font-weight: 700;
+    }
   }
 
   &__name {

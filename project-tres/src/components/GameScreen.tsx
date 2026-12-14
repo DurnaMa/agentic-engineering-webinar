@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react'
 import { gameReducer } from '../game/reducer'
 import { isCardPlayable, isPlayersTurn } from '../game/rules'
 import { createRound, HUMAN_INDEX } from '../game/setup'
@@ -11,6 +11,17 @@ import { OpponentList, PlayerHand, TableCenter } from './Board'
 import { ColorPickerDialog } from './ColorPickerDialog'
 import { Modal } from './Modal'
 import { RulesDialog } from './RulesDialog'
+
+/**
+ * Keyboard support: the played card's button disappears and focus would fall back to <body>.
+ * When the human's turn starts and nothing is focused, focus the first enabled action.
+ */
+function useFocusOnTurnStart(myTurn: boolean, areaRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!myTurn || document.activeElement !== document.body) return
+    areaRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+  }, [myTurn, areaRef])
+}
 
 interface GameScreenProps {
   botCount: number
@@ -30,6 +41,8 @@ export function GameScreen({ botCount, onExit, initialState }: GameScreenProps) 
   useBotTurns(state, dispatch, rulesOpen)
 
   const myTurn = isPlayersTurn(state, HUMAN_INDEX)
+  const playerAreaRef = useRef<HTMLElement>(null)
+  useFocusOnTurnStart(myTurn, playerAreaRef)
   const isPlayable = useCallback(
     (card: Card) => myTurn && isCardPlayable(card, state),
     [myTurn, state],
@@ -74,6 +87,7 @@ export function GameScreen({ botCount, onExit, initialState }: GameScreenProps) 
       </p>
 
       <section
+        ref={playerAreaRef}
         className={`game__player ${myTurn ? 'game__player--active' : ''}`}
         aria-label="Deine Karten"
       >
