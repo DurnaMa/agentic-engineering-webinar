@@ -81,13 +81,15 @@ export function StartScreen({
         <button type="button" className="button button--primary button--large" onClick={onStart}>
           Spiel starten
         </button>
-        <button type="button" className="button button--ghost" onClick={() => setRulesOpen(true)}>
-          Wie spielt man?
-        </button>
-        <SoundToggle
-          enabled={settings.soundEnabled}
-          onToggle={() => onSettingsChange({ ...settings, soundEnabled: !settings.soundEnabled })}
-        />
+        <div className="start__secondary">
+          <button type="button" className="button button--ghost" onClick={() => setRulesOpen(true)}>
+            Wie spielt man?
+          </button>
+          <SoundToggle
+            enabled={settings.soundEnabled}
+            onToggle={() => onSettingsChange({ ...settings, soundEnabled: !settings.soundEnabled })}
+          />
+        </div>
       </div>
       <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </main>
