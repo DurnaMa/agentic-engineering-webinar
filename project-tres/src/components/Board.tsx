@@ -3,6 +3,7 @@ import { HUMAN_INDEX } from '../game/setup'
 import { COLORS, type Card, type GameState } from '../game/types'
 import { cardCountLabel, cardLabel, COLOR_INFO } from '../ui/texts'
 import { CardBack, CardFace, PlayableCard } from './CardView'
+import { ColorShape } from './ColorShape'
 import './Board.scss'
 
 const MAX_VISIBLE_BACKS = 8
@@ -54,7 +55,7 @@ export function TableCenter({ state }: { state: GameState }) {
           <CardFace card={top} size="large" />
         </span>
         <span className={`color-badge color-badge--${state.currentColor}`}>
-          <span aria-hidden="true">{color.shape}</span> Farbe: {color.name}
+          <ColorShape color={state.currentColor} /> Farbe: {color.name}
         </span>
       </div>
       <div className="table__meta">

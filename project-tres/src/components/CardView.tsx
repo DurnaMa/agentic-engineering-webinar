@@ -1,5 +1,6 @@
 import type { Card } from '../game/types'
-import { cardLabel, cardSymbol, COLOR_INFO } from '../ui/texts'
+import { cardLabel, cardSymbol } from '../ui/texts'
+import { ColorShape } from './ColorShape'
 import './CardView.scss'
 
 interface CardFaceProps {
@@ -7,8 +8,8 @@ interface CardFaceProps {
   size?: 'normal' | 'large'
 }
 
-function cornerMark(card: Card): string {
-  return card.color === 'wild' ? '✦' : COLOR_INFO[card.color].shape
+function cornerMark(card: Card) {
+  return card.color === 'wild' ? '✦' : <ColorShape color={card.color} />
 }
 
 /** Visual card face; purely presentational, the label is provided by the parent. */

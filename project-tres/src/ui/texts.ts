@@ -4,15 +4,14 @@ import type { Card, CardType, Color, GameEvent, GameState } from '../game/types'
 
 interface ColorInfo {
   name: string
-  shape: string
 }
 
-/** Own neutral palette: every colour also has a fixed shape so colour is never the only cue. */
+/** Display names of the own neutral palette; the matching shapes live in ColorShape. */
 export const COLOR_INFO: Record<Color, ColorInfo> = {
-  red: { name: 'Koralle', shape: '●' },
-  yellow: { name: 'Safran', shape: '▲' },
-  green: { name: 'Petrol', shape: '■' },
-  blue: { name: 'Indigo', shape: '◆' },
+  red: { name: 'Koralle' },
+  yellow: { name: 'Safran' },
+  green: { name: 'Petrol' },
+  blue: { name: 'Indigo' },
 }
 
 const TYPE_INFO: Record<Exclude<CardType, 'number'>, { name: string; symbol: string }> = {
@@ -81,7 +80,10 @@ function describeHumanTurn(state: GameState): string {
   if (state.pendingPenalty > 0)
     return `Du bist dran: Strafe ${state.pendingPenalty} offen – stapeln oder aufnehmen.`
   if (state.drawnCardId !== null) return 'Du bist dran: gezogene Karte spielen oder behalten.'
-  return `Du bist dran. Lege ${COLOR_INFO[state.currentColor].name} oder ${cardSymbol(topCard(state))}.`
+  const colorName = COLOR_INFO[state.currentColor].name
+  const top = topCard(state)
+  if (top.color === 'wild') return `Du bist dran. Lege ${colorName} oder eine Farbwahl-Karte.`
+  return `Du bist dran. Lege ${colorName} oder ${cardSymbol(top)}.`
 }
 
 export function describeTurn(state: GameState): string {

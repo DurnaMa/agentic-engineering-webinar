@@ -23,6 +23,13 @@ body {
     radial-gradient(ellipse at top, rgb(67 56 168 / 25%), transparent 60%), var(--color-bg);
 }
 
+.color-shape {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+}
+
 :focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

@@ -1,5 +1,6 @@
 import { COLORS, type Color } from '../game/types'
 import { COLOR_INFO } from '../ui/texts'
+import { ColorShape } from './ColorShape'
 import { Modal } from './Modal'
 
 interface ColorPickerDialogProps {
@@ -20,8 +21,8 @@ export function ColorPickerDialog({ open, onPick, onCancel }: ColorPickerDialogP
             onClick={() => onPick(color)}
             autoFocus={index === 0}
           >
-            <span className="color-picker__shape" aria-hidden="true">
-              {COLOR_INFO[color].shape}
+            <span className="color-picker__shape">
+              <ColorShape color={color} />
             </span>
             {COLOR_INFO[color].name}
           </button>
