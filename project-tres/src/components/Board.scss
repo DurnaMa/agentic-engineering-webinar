@@ -127,6 +127,7 @@
   }
 
   &__slot {
+    position: relative;
     scroll-snap-align: start;
   }
 }

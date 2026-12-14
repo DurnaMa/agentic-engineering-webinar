@@ -82,6 +82,7 @@ export function GameScreen({ botCount, onExit, initialState }: GameScreenProps) 
           onDraw={() => dispatch({ type: 'DRAW_CARD', playerIndex: HUMAN_INDEX })}
           onKeep={() => dispatch({ type: 'KEEP_CARD', playerIndex: HUMAN_INDEX })}
           onTakePenalty={() => dispatch({ type: 'TAKE_PENALTY', playerIndex: HUMAN_INDEX })}
+          onCallTres={() => dispatch({ type: 'CALL_TRES', playerIndex: HUMAN_INDEX })}
         />
         <PlayerHand
           hand={state.players[HUMAN_INDEX].hand}

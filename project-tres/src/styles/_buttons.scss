@@ -43,9 +43,27 @@
     color: var(--color-ink);
   }
 
+  &--tres {
+    min-width: 7rem;
+    background: var(--color-red);
+    border-color: var(--color-card-rim);
+    color: var(--color-card-rim);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-style: italic;
+    animation: tres-pulse 900ms ease-in-out infinite alternate;
+  }
+
   &--large {
     min-height: 3.25rem;
     padding-inline: var(--space-8);
     font-size: 1.125rem;
+  }
+}
+
+@keyframes tres-pulse {
+  to {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 6px rgb(184 64 42 / 35%);
   }
 }

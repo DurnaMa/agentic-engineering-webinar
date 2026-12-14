@@ -1,5 +1,6 @@
 import type { Card } from '../game/types'
-import { cardLabel, cardSymbol } from '../ui/texts'
+import { useId } from 'react'
+import { cardHint, cardLabel, cardSymbol } from '../ui/texts'
 import { ColorShape } from './ColorShape'
 import './CardView.scss'
 
@@ -34,17 +35,27 @@ interface PlayableCardProps {
 }
 
 export function PlayableCard({ card, playable, highlighted, onPlay }: PlayableCardProps) {
-  const hint = highlighted ? ', gerade gezogen' : ''
+  const tooltipId = useId()
+  const tooltip = cardHint(card)
+  const status = `${highlighted ? ', gerade gezogen' : ''}${playable ? '' : ', passt nicht'}`
   return (
-    <button
-      type="button"
-      className={`hand-card ${highlighted ? 'hand-card--drawn' : ''}`}
-      disabled={!playable}
-      aria-label={`${cardLabel(card)}${hint}${playable ? '' : ', passt nicht'}`}
-      onClick={() => onPlay(card)}
-    >
-      <CardFace card={card} />
-    </button>
+    <>
+      <button
+        type="button"
+        className={`hand-card ${highlighted ? 'hand-card--drawn' : ''}`}
+        disabled={!playable}
+        aria-label={`${cardLabel(card)}${status}`}
+        aria-describedby={tooltip ? tooltipId : undefined}
+        onClick={() => onPlay(card)}
+      >
+        <CardFace card={card} />
+      </button>
+      {tooltip && (
+        <span id={tooltipId} role="tooltip" className="hand-card__tooltip">
+          {tooltip}
+        </span>
+      )}
+    </>
   )
 }
 

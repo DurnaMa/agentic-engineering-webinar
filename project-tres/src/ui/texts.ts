@@ -14,12 +14,36 @@ export const COLOR_INFO: Record<Color, ColorInfo> = {
   blue: { name: 'Indigo' },
 }
 
-const TYPE_INFO: Record<Exclude<CardType, 'number'>, { name: string; symbol: string }> = {
-  skip: { name: 'Aussetzen', symbol: '⊘' },
-  reverse: { name: 'Richtungswechsel', symbol: '⇄' },
-  'draw-two': { name: 'Zieh zwei', symbol: '+2' },
-  wild: { name: 'Farbwahl', symbol: '✦' },
-  'wild-draw-four': { name: 'Farbwahl Zieh vier', symbol: '+4' },
+interface TypeInfo {
+  name: string
+  symbol: string
+  /** Short explanation shown as tooltip on special cards. */
+  hint: string
+}
+
+const TYPE_INFO: Record<Exclude<CardType, 'number'>, TypeInfo> = {
+  skip: { name: 'Aussetzen', symbol: '⊘', hint: 'Der oder die Nächste setzt aus.' },
+  reverse: {
+    name: 'Richtungswechsel',
+    symbol: '⇄',
+    hint: 'Die Spielrichtung dreht sich (zu zweit wie Aussetzen).',
+  },
+  'draw-two': {
+    name: 'Zieh zwei',
+    symbol: '+2',
+    hint: 'Der oder die Nächste nimmt 2 Karten auf oder stapelt.',
+  },
+  wild: { name: 'Farbwahl', symbol: '✦', hint: 'Passt immer – du wählst die neue Farbe.' },
+  'wild-draw-four': {
+    name: 'Farbwahl Zieh vier',
+    symbol: '+4',
+    hint: 'Passt immer – du wählst die Farbe, der oder die Nächste nimmt 4 auf oder stapelt.',
+  },
+}
+
+/** Tooltip text for special cards; null for number cards. */
+export function cardHint(card: Card): string | null {
+  return card.type === 'number' ? null : TYPE_INFO[card.type].hint
 }
 
 export function cardSymbol(card: Card): string {
