@@ -1,0 +1,15 @@
+# Changelog – tres
+
+## [2026-12-14] Epic 1 – Spiel-Kern & Regeln
+
+- Startbildschirm: Anzahl der Bots (1–3) wählen und Spiel starten
+- Vollständiges Kartenspiel mit 108 Karten: 7 Handkarten pro Person, Startkarte ist immer eine Zahl
+- Alle Regeln spielbar: Farbe/Zahl/Symbol legen, Aussetzen, Richtungswechsel, +2, Farbwahl, +4
+- Stapeln von +2/+4 mit aufaddierten Strafen, alternativ „Strafe aufnehmen“
+- Ziehen nur ohne passende Karte; passende gezogene Karte sofort legen oder behalten
+- Automatisches Nachmischen bei leerem Nachziehstapel
+- Gewinn-Anzeige mit „Neue Runde“ und „Zum Startbildschirm“
+- „Wie spielt man?“-Overlay mit Kurzreferenz (Bots pausieren, solange es offen ist)
+- Platzhalter-Bots, die mit kurzer Verzögerung ziehen (die echte Bot-Heuristik folgt in Epic 2)
+- Eigenes Kartendesign: vier Farben mit festen Formen (● ▲ ■ ◆), responsive ab 360 px
+- Hinweis: „Tres!“-Ruf, Bot-Heuristik und der vollständige Accessibility-Durchgang folgen in Epic 2
