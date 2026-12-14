@@ -160,7 +160,7 @@ export function AccountDialog({ open, service, profile, onClose, onNotice }: Acc
             >
               Abmelden
             </button>
-            <button type="button" className="button button--primary" onClick={close}>
+            <button type="button" className="button button--primary" onClick={close} autoFocus>
               Schließen
             </button>
           </span>

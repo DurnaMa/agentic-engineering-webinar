@@ -38,11 +38,10 @@ create policy "Read own profile" on public.profiles
 create policy "Read own stats" on public.player_stats
   for select to authenticated using ((select auth.uid()) = user_id);
 
--- Zusätzliche Absicherung: direkte Schreibrechte entziehen.
-revoke insert, update, delete on public.profiles from anon, authenticated;
-revoke insert, update, delete on public.player_stats from anon, authenticated;
-revoke select on public.profiles from anon;
-revoke select on public.player_stats from anon;
+-- Zusätzliche Absicherung: alle Tabellenrechte entziehen (auch TRUNCATE etc.),
+-- danach nur das Lesen für angemeldete Nutzer erlauben (RLS filtert auf die eigenen Zeilen).
+revoke all on public.profiles, public.player_stats from anon, authenticated;
+grant select on public.profiles, public.player_stats to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Profil beim Registrieren anlegen (Anzeigename aus den Registrierungsdaten)

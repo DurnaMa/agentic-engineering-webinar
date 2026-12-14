@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AccountContext, type AccountContextValue } from './AccountContext'
 import { AccountDialog } from './AccountDialog'
 import { AuthDialog } from './AuthDialog'
@@ -21,8 +21,14 @@ function useNotice(): [string | null, (message: string) => void] {
 /** Keeps the signed-in profile in sync with the backend's auth events. */
 function useProfile(service: AccountService, onRecovery: () => void) {
   const [profile, setProfile] = useState<AccountProfile | null>(null)
+  const latestRequest = useRef(0)
   const refresh = useCallback(() => {
-    service.getCurrentProfile().then(setProfile, () => setProfile(null))
+    // Only the newest request may update the profile; a slow older answer must not win.
+    const request = ++latestRequest.current
+    const apply = (next: AccountProfile | null) => {
+      if (request === latestRequest.current) setProfile(next)
+    }
+    service.getCurrentProfile().then(apply, () => apply(null))
   }, [service])
   useEffect(() => {
     refresh()
