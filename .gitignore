@@ -2,3 +2,5 @@ node_modules
 settings.local.json
 todos.md
 .DS_Store
+.idea/
+*.stackdump
