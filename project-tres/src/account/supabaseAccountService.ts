@@ -1,5 +1,4 @@
 import { isAuthError, type SupabaseClient } from '@supabase/supabase-js'
-import type { Difficulty } from '../game/bot'
 import { accountError } from './errors'
 import { completeStats } from './stats'
 import {
@@ -11,6 +10,7 @@ import {
   type GameResult,
   type SignUpInput,
   type SignUpOutcome,
+  type StatsCategory,
   type StatsSnapshot,
 } from './types'
 
@@ -55,7 +55,7 @@ interface ProfileRow {
 }
 
 interface StatsRowDb {
-  difficulty: Difficulty
+  difficulty: StatsCategory
   played: number
   won: number
 }
@@ -79,6 +79,11 @@ export class SupabaseAccountService implements AccountService {
     if (error) throw toAccountError(error)
     const displayName = profile?.display_name ?? String(user.user_metadata.display_name ?? '')
     return { id: user.id, email: user.email ?? '', displayName }
+  }
+
+  async getAccessToken(): Promise<string | null> {
+    const { data } = await this.client.auth.getSession()
+    return data.session?.access_token ?? null
   }
 
   onChange(listener: (event: AccountEvent) => void): () => void {

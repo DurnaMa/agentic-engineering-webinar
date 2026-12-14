@@ -1,0 +1,16 @@
+# Lokales Setup für Epic 3c-1: nur der Spielserver.
+# Das Frontend läuft lokal mit `npm run dev`; Caddy/HTTPS kommt in Epic 3c-2.
+services:
+  game-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    env_file: server/.env
+    ports:
+      - '127.0.0.1:8787:8787'
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

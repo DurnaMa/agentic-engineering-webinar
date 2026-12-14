@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Modal } from '../components/Modal'
-import { DIFFICULTY_LABELS } from '../ui/settings'
 import { errorMessage } from './errors'
 import { FormError } from './FormField'
-import { totalStats, winRate } from './stats'
+import { STATS_CATEGORY_LABELS, totalStats, winRate } from './stats'
 import type { AccountProfile, AccountService, StatsSnapshot } from './types'
 import { useAsyncAction } from './useAsyncAction'
 
@@ -25,10 +24,10 @@ function StatsTable({ stats }: { stats: StatsSnapshot }) {
   return (
     <>
       <table className="stats-table">
-        <caption className="visually-hidden">Deine Runden nach Schwierigkeit</caption>
+        <caption className="visually-hidden">Deine Runden nach Modus</caption>
         <thead>
           <tr>
-            <th scope="col">Bots</th>
+            <th scope="col">Modus</th>
             <th scope="col">Gespielt</th>
             <th scope="col">Gewonnen</th>
             <th scope="col">Verloren</th>
@@ -38,7 +37,7 @@ function StatsTable({ stats }: { stats: StatsSnapshot }) {
         <tbody>
           {stats.perDifficulty.map((row) => (
             <tr key={row.difficulty}>
-              <th scope="row">{DIFFICULTY_LABELS[row.difficulty]}</th>
+              <th scope="row">{STATS_CATEGORY_LABELS[row.difficulty]}</th>
               <td>{row.played}</td>
               <td>{row.won}</td>
               <td>{row.played - row.won}</td>

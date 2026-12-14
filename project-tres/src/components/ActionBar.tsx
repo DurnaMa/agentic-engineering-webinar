@@ -4,14 +4,22 @@ import type { GameState } from '../game/types'
 
 interface ActionBarProps {
   state: GameState
+  /** Seat of the person using this screen. */
+  viewerIndex?: number
   onDraw: () => void
   onKeep: () => void
   onTakePenalty: () => void
   onCallTres: () => void
 }
 
-function MainAction({ state, onDraw, onKeep, onTakePenalty }: Omit<ActionBarProps, 'onCallTres'>) {
-  const myTurn = isPlayersTurn(state, HUMAN_INDEX)
+function MainAction({
+  state,
+  viewerIndex = HUMAN_INDEX,
+  onDraw,
+  onKeep,
+  onTakePenalty,
+}: Omit<ActionBarProps, 'onCallTres'>) {
+  const myTurn = isPlayersTurn(state, viewerIndex)
   if (myTurn && state.pendingPenalty > 0) {
     return (
       <button type="button" className="button button--danger" onClick={onTakePenalty}>
@@ -31,25 +39,29 @@ function MainAction({ state, onDraw, onKeep, onTakePenalty }: Omit<ActionBarProp
       type="button"
       className="button button--primary"
       onClick={onDraw}
-      disabled={!canDraw(state, HUMAN_INDEX)}
+      disabled={!canDraw(state, viewerIndex)}
     >
       Karte ziehen
     </button>
   )
 }
 
-function TresButton({ state, onCallTres }: Pick<ActionBarProps, 'state' | 'onCallTres'>) {
-  if (state.tresAnnounced === HUMAN_INDEX) {
+function TresButton({
+  state,
+  viewerIndex = HUMAN_INDEX,
+  onCallTres,
+}: Pick<ActionBarProps, 'state' | 'viewerIndex' | 'onCallTres'>) {
+  if (state.tresAnnounced === viewerIndex) {
     return (
       <button type="button" className="button button--tres-done" disabled>
         Tres! gerufen ✓
       </button>
     )
   }
-  if (!canCallTres(state, HUMAN_INDEX)) return null
+  if (!canCallTres(state, viewerIndex)) return null
   // After playing the second-to-last card its button disappears, so focus moves to the call;
   // the key remounts the button so autoFocus also applies when it was already shown before.
-  const afterPlay = state.tresCall?.playerIndex === HUMAN_INDEX
+  const afterPlay = state.tresCall?.playerIndex === viewerIndex
   return (
     <button
       type="button"
@@ -68,7 +80,7 @@ export function ActionBar({ onCallTres, ...props }: ActionBarProps) {
   return (
     <div className="action-bar">
       <MainAction {...props} />
-      <TresButton state={props.state} onCallTres={onCallTres} />
+      <TresButton state={props.state} viewerIndex={props.viewerIndex} onCallTres={onCallTres} />
     </div>
   )
 }

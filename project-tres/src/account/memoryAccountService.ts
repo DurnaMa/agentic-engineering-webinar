@@ -43,6 +43,11 @@ export class MemoryAccountService implements AccountService {
     return this.current()?.profile ?? null
   }
 
+  async getAccessToken(): Promise<string | null> {
+    const user = this.current()
+    return user ? `token-${user.profile.id}` : null
+  }
+
   onChange(listener: (event: AccountEvent) => void): () => void {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)

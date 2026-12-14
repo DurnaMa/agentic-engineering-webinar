@@ -29,8 +29,8 @@ function soundForEvent(event: GameEvent): SoundEffect | null {
 }
 
 /** The single sound that best represents the last transition; null if it should stay silent. */
-export function soundForTransition(state: GameState): SoundEffect | null {
-  if (state.phase === 'round-over') return state.winnerIndex === HUMAN_INDEX ? 'win' : 'lose'
+export function soundForTransition(state: GameState, viewer = HUMAN_INDEX): SoundEffect | null {
+  if (state.phase === 'round-over') return state.winnerIndex === viewer ? 'win' : 'lose'
   return state.events
     .map(soundForEvent)
     .filter((effect): effect is SoundEffect => effect !== null)

@@ -1,5 +1,14 @@
 # Changelog – tres
 
+## [2026-12-14] Epic 3c-1 – Mehrspieler
+
+- „Mit Freunden spielen“ (mit Account): privaten Tisch eröffnen und per Code oder Einladungslink mit 2–4 Plätzen spielen
+- Host füllt freie Plätze mit Bots auf und startet die Runden
+- Jede Person sieht nur ihre eigenen Karten; 60 Sekunden Zugzeit mit Anzeige, danach zieht der Server automatisch
+- Verbindung weg? 60 Sekunden zum Zurückkommen (Seite neu laden reicht), danach übernimmt ein Bot
+- Mehrspieler-Runden erscheinen in „Mein Konto“ in der neuen Zeile „Mehrspieler“
+- Eigener Spielserver mit Docker-Compose-Setup und Anleitung (`server/README.md`)
+
 ## [2026-12-14] Statistik: Niederlagen
 
 - „Mein Konto“ zeigt jetzt auch verlorene Runden je Schwierigkeit und gesamt

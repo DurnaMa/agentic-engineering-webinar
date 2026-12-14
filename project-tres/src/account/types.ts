@@ -6,8 +6,11 @@ export interface AccountProfile {
   displayName: string
 }
 
+/** Statistics rows: one per bot level plus multiplayer (written by the game server). */
+export type StatsCategory = Difficulty | 'multiplayer'
+
 export interface DifficultyStats {
-  difficulty: Difficulty
+  difficulty: StatsCategory
   played: number
   won: number
 }
@@ -59,6 +62,8 @@ export class AccountError extends Error {
 /** Everything the UI needs from an account backend; Supabase in production, in-memory in tests. */
 export interface AccountService {
   getCurrentProfile(): Promise<AccountProfile | null>
+  /** Short-lived login token for the game server; null when signed out. */
+  getAccessToken(): Promise<string | null>
   /** Subscribes to sign-in, sign-out and password-recovery; returns the unsubscribe function. */
   onChange(listener: (event: AccountEvent) => void): () => void
   isDisplayNameAvailable(displayName: string): Promise<boolean>
