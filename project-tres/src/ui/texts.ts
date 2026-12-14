@@ -60,8 +60,7 @@ function describeDraw(state: GameState, event: Extract<GameEvent, { type: 'drew'
   return `${conjugate(state, event.playerIndex, 'ziehst', 'zieht')} eine Karte.`
 }
 
-export function describeEvent(state: GameState): string {
-  const event = state.lastEvent
+function describeSingleEvent(state: GameState, event: GameEvent): string {
   switch (event.type) {
     case 'round-started':
       return 'Neue Runde gestartet.'
@@ -73,7 +72,15 @@ export function describeEvent(state: GameState): string {
       return `${conjugate(state, event.playerIndex, 'nimmst', 'nimmt')} ${cardsWord(event.count)} Strafe auf.`
     case 'kept':
       return `${conjugate(state, event.playerIndex, 'behältst', 'behält')} die gezogene Karte.`
+    case 'tres-called':
+      return `${conjugate(state, event.playerIndex, 'rufst', 'ruft')} „Tres!“`
+    case 'tres-penalty':
+      return `${conjugate(state, event.playerIndex, 'hast', 'hat')} „Tres!“ vergessen und ${event.playerIndex === HUMAN_INDEX ? 'ziehst' : 'zieht'} ${cardsWord(event.count)}.`
   }
+}
+
+export function describeEvent(state: GameState): string {
+  return state.events.map((event) => describeSingleEvent(state, event)).join(' ')
 }
 
 function describeHumanTurn(state: GameState): string {

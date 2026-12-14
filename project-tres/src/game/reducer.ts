@@ -1,10 +1,12 @@
 import { shuffle } from './random'
 import { canDraw, isCardPlayable, isPlayersTurn, penaltyOf, seatAfter } from './rules'
 import { createRound } from './setup'
-import type { Card, Color, GameAction, GameState } from './types'
+import type { Card, Color, GameAction, GameEvent, GameState } from './types'
 
 const NEXT_SEAT = 1
 const SKIP_SEAT = 2
+export const TRES_PENALTY = 2
+const TRES_HAND_SIZE = 1
 
 function replaceHand(state: GameState, playerIndex: number, hand: Card[]): GameState {
   const players = state.players.map((player, index) =>
@@ -70,20 +72,64 @@ function playCard(state: GameState, playerIndex: number, cardId: string, chosenC
     ),
     discardPile: [...state.discardPile, card],
     currentColor: color,
-    lastEvent: {
-      type: 'played',
-      playerIndex,
-      card,
-      chosenColor: card.color === 'wild' ? color : null,
-    },
+    events: [
+      { type: 'played', playerIndex, card, chosenColor: card.color === 'wild' ? color : null },
+    ],
   }
   if (played.players[playerIndex].hand.length === 0) return finishRound(played, playerIndex)
-  return applyCardEffect(played, card)
+  return applyCardEffect(openTresWindow(played, playerIndex), card)
+}
+
+/** Going down to one card opens the "Tres!" window; bots always call correctly right away. */
+function openTresWindow(state: GameState, playerIndex: number): GameState {
+  if (state.players[playerIndex].hand.length !== TRES_HAND_SIZE) return state
+  const isBot = state.players[playerIndex].isBot
+  const events: GameEvent[] = isBot ? [{ type: 'tres-called', playerIndex }] : []
+  return {
+    ...state,
+    tresCall: { playerIndex, called: isBot },
+    events: [...state.events, ...events],
+  }
+}
+
+function callTres(state: GameState, playerIndex: number): GameState {
+  const call = state.tresCall
+  if (state.phase !== 'playing' || call?.playerIndex !== playerIndex || call.called) return state
+  return {
+    ...state,
+    tresCall: { ...call, called: true },
+    events: [{ type: 'tres-called', playerIndex }],
+  }
+}
+
+/**
+ * The window closes when the next turn begins. A missed call costs TRES_PENALTY cards;
+ * if the hand size changed in the meantime the call simply lapses.
+ */
+function closeTresWindow(state: GameState): { state: GameState; events: GameEvent[] } {
+  const call = state.tresCall
+  if (!call) return { state, events: [] }
+  const cleared = { ...state, tresCall: null }
+  const handSize = state.players[call.playerIndex].hand.length
+  if (call.called || handSize !== TRES_HAND_SIZE) return { state: cleared, events: [] }
+  const result = drawCards(cleared, call.playerIndex, TRES_PENALTY)
+  const count = result.drawn.length
+  return {
+    state: result.state,
+    events: [{ type: 'tres-penalty', playerIndex: call.playerIndex, count }],
+  }
 }
 
 /** Going out wins immediately, even with a draw card: its penalty is dropped. */
 function finishRound(state: GameState, winnerIndex: number): GameState {
-  return { ...state, phase: 'round-over', winnerIndex, pendingPenalty: 0, drawnCardId: null }
+  return {
+    ...state,
+    phase: 'round-over',
+    winnerIndex,
+    pendingPenalty: 0,
+    drawnCardId: null,
+    tresCall: null,
+  }
 }
 
 function drawOne(state: GameState, playerIndex: number): GameState {
@@ -92,7 +138,7 @@ function drawOne(state: GameState, playerIndex: number): GameState {
   const drawnCard = result.drawn[0]
   const next: GameState = {
     ...result.state,
-    lastEvent: { type: 'drew', playerIndex, count: result.drawn.length },
+    events: [{ type: 'drew', playerIndex, count: result.drawn.length }],
   }
   if (drawnCard && isCardPlayable(drawnCard, next)) return { ...next, drawnCardId: drawnCard.id }
   return advance(next, NEXT_SEAT)
@@ -100,26 +146,25 @@ function drawOne(state: GameState, playerIndex: number): GameState {
 
 function keepCard(state: GameState, playerIndex: number): GameState {
   if (!isPlayersTurn(state, playerIndex) || state.drawnCardId === null) return state
-  return advance({ ...state, lastEvent: { type: 'kept', playerIndex } }, NEXT_SEAT)
+  return advance({ ...state, events: [{ type: 'kept', playerIndex }] }, NEXT_SEAT)
 }
 
 function takePenalty(state: GameState, playerIndex: number): GameState {
   if (!isPlayersTurn(state, playerIndex) || state.pendingPenalty === 0) return state
   const result = drawCards(state, playerIndex, state.pendingPenalty)
   const count = result.drawn.length
-  const settled = {
+  const settled: GameState = {
     ...result.state,
     pendingPenalty: 0,
-    lastEvent: { type: 'took-penalty', playerIndex, count } as const,
+    events: [{ type: 'took-penalty', playerIndex, count }],
   }
   return advance(settled, NEXT_SEAT)
 }
 
-/** Pure state machine: every rule of tres lives here. Invalid actions return the state unchanged. */
-export function gameReducer(state: GameState, action: GameAction): GameState {
+type TurnAction = Exclude<GameAction, { type: 'NEW_ROUND' } | { type: 'CALL_TRES' }>
+
+function applyTurnAction(state: GameState, action: TurnAction): GameState {
   switch (action.type) {
-    case 'NEW_ROUND':
-      return createRound(action.botCount, action.seed)
     case 'PLAY_CARD':
       return playCard(state, action.playerIndex, action.cardId, action.chosenColor)
     case 'DRAW_CARD':
@@ -128,5 +173,25 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return keepCard(state, action.playerIndex)
     case 'TAKE_PENALTY':
       return takePenalty(state, action.playerIndex)
+  }
+}
+
+/** A valid turn action begins the next turn, which first closes any open "Tres!" window. */
+function handleTurnAction(state: GameState, action: TurnAction): GameState {
+  const closed = closeTresWindow(state)
+  const next = applyTurnAction(closed.state, action)
+  if (next === closed.state) return state
+  return { ...next, events: [...closed.events, ...next.events] }
+}
+
+/** Pure state machine: every rule of tres lives here. Invalid actions return the state unchanged. */
+export function gameReducer(state: GameState, action: GameAction): GameState {
+  switch (action.type) {
+    case 'NEW_ROUND':
+      return createRound(action.botCount, action.seed)
+    case 'CALL_TRES':
+      return callTres(state, action.playerIndex)
+    default:
+      return handleTurnAction(state, action)
   }
 }
