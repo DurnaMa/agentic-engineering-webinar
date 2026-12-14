@@ -4,10 +4,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { card, filler, makeState } from '../game/testUtils'
 import { BOT_TURN_DELAY_MS } from '../hooks/useBotTurns'
+import { DEFAULT_SETTINGS } from '../ui/settings'
 import { GameScreen } from './GameScreen'
 
 const renderGame = (state = makeState([[], filler(3), filler(3)])) =>
-  render(<GameScreen botCount={state.players.length - 1} onExit={() => {}} initialState={state} />)
+  render(
+    <GameScreen
+      botCount={state.players.length - 1}
+      settings={{ ...DEFAULT_SETTINGS, soundEnabled: false }}
+      onSettingsChange={() => {}}
+      onExit={() => {}}
+      initialState={state}
+    />,
+  )
 
 const topCardLabel = () =>
   screen.getByRole('img', { name: /Oberste Karte/ }).getAttribute('aria-label')
@@ -148,5 +157,26 @@ describe('"Tres!" without time pressure', () => {
     act(() => screen.getByRole('button', { name: 'Koralle 7' }).click())
     await act(() => vi.advanceTimersByTimeAsync(BOT_TURN_DELAY_MS))
     expect(screen.getByRole('list', { name: 'Deine Hand: 1 Karte' })).toBeInTheDocument()
+  })
+})
+
+describe('settings on the start screen', () => {
+  afterEach(() => localStorage.clear())
+
+  it('remembers difficulty and sound between visits', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    expect(screen.getByRole('radio', { name: 'Mittel' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: 'Schwer' }))
+    await user.click(screen.getByRole('button', { name: /Sound an/ }))
+    unmount()
+    render(<App />)
+    expect(screen.getByRole('radio', { name: 'Schwer' })).toBeChecked()
+    expect(screen.getByRole('button', { name: /Sound aus/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    await user.click(screen.getByRole('button', { name: 'Spiel starten' }))
+    expect(screen.getByText('Bots: Schwer')).toBeInTheDocument()
   })
 })

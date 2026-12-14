@@ -1,5 +1,13 @@
 # Changelog – tres
 
+## [2026-12-14] Epic 3a – Bot-Schwierigkeit & Soundeffekte
+
+- Drei Schwierigkeitsstufen für die Bots, wählbar auf dem Startbildschirm: Leicht, Mittel, Schwer
+- „Schwer“ bremst gezielt, wer kurz vor dem Ziel ist (+2, Aussetzen, +4); „Leicht“ spielt zufällig und stapelt nur manchmal
+- Soundeffekte für Karte legen, ziehen, Strafen, „Tres!“ sowie Sieg und Niederlage
+- Sound-Schalter auf dem Startbildschirm und im Spiel
+- Schwierigkeit und Sound-Einstellung werden im Browser gespeichert
+
 ## [2026-12-14] Epic 2 – Bots & „Tres!“-Ruf
 
 - Bots spielen jetzt mit Strategie: Sonderkarten zuerst, sie halten ihre häufigste Farbe, Farbwahl-Karten heben sie sich auf

@@ -94,3 +94,73 @@ describe('bot heuristic', () => {
     }
   })
 })
+
+describe('difficulty levels', () => {
+  const view = (hand: Card[], overrides: Partial<GameState> = {}, nextHand = filler(5)) =>
+    createBotView(
+      makeState([filler(5), hand, nextHand], { currentPlayerIndex: 1, ...overrides }),
+      1,
+    )
+  const fixed = (...values: number[]) => {
+    let index = 0
+    return () => values[index++ % values.length]
+  }
+
+  it('easy plays a random fitting card and a random colour', () => {
+    const cards = [card('red', 'number', 1), card('red', 'number', 2), card('wild', 'wild')]
+    expect(chooseBotAction(view(cards), 'easy', fixed(0))).toMatchObject({ cardId: cards[0].id })
+    expect(chooseBotAction(view(cards), 'easy', fixed(0.99, 0.6))).toMatchObject({
+      cardId: cards[2].id,
+      chosenColor: 'green',
+    })
+  })
+
+  it('easy stacks only half of the time', () => {
+    const drawTwo = card('green', 'draw-two')
+    const penalty = { pendingPenalty: 2, discardPile: [card('blue', 'draw-two')] }
+    expect(chooseBotAction(view([drawTwo], penalty), 'easy', fixed(0.2, 0))).toMatchObject({
+      type: 'PLAY_CARD',
+      cardId: drawTwo.id,
+    })
+    expect(chooseBotAction(view([drawTwo], penalty), 'easy', fixed(0.7))).toEqual({
+      type: 'TAKE_PENALTY',
+      playerIndex: 1,
+    })
+  })
+
+  it('hard blocks a next player with at most two cards: draw two, then skip, then +4', () => {
+    const number = card('red', 'number', 1)
+    const skip = card('red', 'skip')
+    const drawTwo = card('red', 'draw-two')
+    const wd4 = card('wild', 'wild-draw-four')
+    const almostOut = filler(2)
+    expect(
+      chooseBotAction(view([number, skip, drawTwo, wd4], {}, almostOut), 'hard'),
+    ).toMatchObject({
+      cardId: drawTwo.id,
+    })
+    expect(chooseBotAction(view([number, skip, wd4], {}, almostOut), 'hard')).toMatchObject({
+      cardId: skip.id,
+    })
+    expect(chooseBotAction(view([number, wd4], {}, almostOut), 'hard')).toMatchObject({
+      cardId: wd4.id,
+    })
+  })
+
+  it('hard plays like medium when nobody is about to go out', () => {
+    const number = card('red', 'number', 1)
+    const wd4 = card('wild', 'wild-draw-four')
+    expect(chooseBotAction(view([wd4, number]), 'hard')).toMatchObject({ cardId: number.id })
+  })
+
+  it('every level only uses public information and finishes full rounds', () => {
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      let state = createRound(3, 11)
+      for (let move = 0; move < 3000 && state.phase === 'playing'; move++) {
+        const action = chooseBotAction(createBotView(state, state.currentPlayerIndex), difficulty)
+        state = gameReducer(state, action)
+      }
+      expect(state.phase).toBe('round-over')
+    }
+  })
+})
