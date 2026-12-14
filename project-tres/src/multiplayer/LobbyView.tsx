@@ -27,7 +27,7 @@ function InviteBox({ code }: { code: string }) {
         {code}
       </p>
       <div className="invite__link">
-        <input className="form-field__input" readOnly value={link} aria-label="Einladungslink" />
+        <input className="form-field__input" name="invite-link" readOnly value={link} aria-label="Einladungslink" />
         <button type="button" className="button button--ghost" onClick={copy}>
           {copied ? 'Kopiert ✓' : 'Link kopieren'}
         </button>
