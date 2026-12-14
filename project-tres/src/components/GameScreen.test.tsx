@@ -1,0 +1,109 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { App } from '../App'
+import { card, filler, makeState } from '../game/testUtils'
+import { BOT_TURN_DELAY_MS } from '../hooks/useBotTurns'
+import { GameScreen } from './GameScreen'
+
+const renderGame = (state = makeState([[], filler(3), filler(3)])) =>
+  render(<GameScreen botCount={state.players.length - 1} onExit={() => {}} initialState={state} />)
+
+const topCardLabel = () =>
+  screen.getByRole('img', { name: /Oberste Karte/ }).getAttribute('aria-label')
+
+afterEach(() => vi.useRealTimers())
+
+describe('start screen', () => {
+  it('starts a round with the chosen number of bots and 7 cards in hand', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('radio', { name: '3 Bots' }))
+    await user.click(screen.getByRole('button', { name: 'Spiel starten' }))
+    expect(
+      within(screen.getByRole('list', { name: 'Gegner' })).getAllByRole('listitem'),
+    ).toHaveLength(3)
+    expect(screen.getByRole('list', { name: 'Deine Hand: 7 Karten' })).toBeInTheDocument()
+  })
+
+  it('shows the rules overlay', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Wie spielt man?' }))
+    expect(screen.getByRole('heading', { name: 'Wie spielt man?' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Verstanden' }))
+    expect(screen.queryByRole('heading', { name: 'Wie spielt man?' })).not.toBeInTheDocument()
+  })
+})
+
+describe('playing cards', () => {
+  it('plays a fitting card and disables non-fitting ones', async () => {
+    const user = userEvent.setup()
+    renderGame(makeState([[card('red', 'number', 7), card('blue', 'number', 2)], filler(3)]))
+    expect(screen.getByRole('button', { name: 'Indigo 2, passt nicht' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Koralle 7' }))
+    expect(topCardLabel()).toBe('Oberste Karte: Koralle 7')
+    expect(screen.getByText('Bot 1 ist dran …')).toBeInTheDocument()
+  })
+
+  it('asks for a colour when playing a wild card', async () => {
+    const user = userEvent.setup()
+    renderGame(makeState([[card('wild', 'wild'), card('blue', 'number', 2)], filler(3)]))
+    await user.click(screen.getByRole('button', { name: 'Farbwahl' }))
+    await user.click(screen.getByRole('button', { name: /Petrol/ }))
+    expect(screen.getByText(/Farbe: Petrol/)).toBeInTheDocument()
+    expect(screen.getByText('Du legst Farbwahl und wählt Petrol.')).toBeInTheDocument()
+  })
+
+  it('offers only stacking or taking the penalty while a penalty is open', async () => {
+    const user = userEvent.setup()
+    const state = makeState([[card('red', 'number', 5), card('green', 'draw-two')], filler(3)], {
+      discardPile: [card('red', 'draw-two')],
+      pendingPenalty: 2,
+    })
+    renderGame(state)
+    expect(screen.getByRole('button', { name: 'Koralle 5, passt nicht' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Petrol Zieh zwei' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Karte ziehen' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Strafe aufnehmen (2 Karten)' }))
+    expect(screen.getByRole('list', { name: 'Deine Hand: 4 Karten' })).toBeInTheDocument()
+  })
+
+  it('lets the player keep a fitting drawn card', async () => {
+    const user = userEvent.setup()
+    const drawn = card('red', 'number', 1)
+    renderGame(makeState([[card('blue', 'number', 2)], filler(3)], { drawPile: [drawn] }))
+    await user.click(screen.getByRole('button', { name: 'Karte ziehen' }))
+    expect(screen.getByRole('button', { name: 'Koralle 1, gerade gezogen' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Behalten' }))
+    expect(screen.getByText('Bot 1 ist dran …')).toBeInTheDocument()
+  })
+})
+
+describe('bots and round end', () => {
+  it('lets the bot move after a delay and announces the winner', async () => {
+    vi.useFakeTimers()
+    const lastBotCard = card('red', 'number', 3)
+    renderGame(makeState([filler(3), [lastBotCard]], { currentPlayerIndex: 1 }))
+    expect(screen.getByText('Bot 1 ist dran …')).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(BOT_TURN_DELAY_MS))
+    expect(screen.getByRole('heading', { name: 'Bot 1 gewinnt diese Runde.' })).toBeInTheDocument()
+  })
+
+  it('pauses bots while the rules are open', async () => {
+    vi.useFakeTimers()
+    renderGame(makeState([filler(3), [card('red', 'number', 3)]], { currentPlayerIndex: 1 }))
+    act(() => screen.getByRole('button', { name: 'Wie spielt man?' }).click())
+    await act(() => vi.advanceTimersByTimeAsync(BOT_TURN_DELAY_MS * 3))
+    expect(screen.queryByText('Bot 1 gewinnt diese Runde.')).not.toBeInTheDocument()
+  })
+
+  it('starts a fresh round from the winner dialog', async () => {
+    const user = userEvent.setup()
+    renderGame(makeState([[card('red', 'number', 9)], filler(3)]))
+    await user.click(screen.getByRole('button', { name: 'Koralle 9' }))
+    expect(screen.getByRole('heading', { name: 'Du hast gewonnen!' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Neue Runde' }))
+    expect(screen.getByRole('list', { name: 'Deine Hand: 7 Karten' })).toBeInTheDocument()
+  })
+})

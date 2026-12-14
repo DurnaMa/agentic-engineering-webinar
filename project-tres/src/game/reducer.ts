@@ -45,7 +45,8 @@ function stepsAfterPlay(state: GameState, card: Card): number {
 }
 
 function applyCardEffect(state: GameState, card: Card): GameState {
-  const direction = card.type === 'reverse' ? (-state.direction as GameState['direction']) : state.direction
+  const direction =
+    card.type === 'reverse' ? (-state.direction as GameState['direction']) : state.direction
   const turned = { ...state, direction, pendingPenalty: state.pendingPenalty + penaltyOf(card) }
   return advance(turned, stepsAfterPlay(turned, card))
 }
@@ -62,10 +63,19 @@ function playCard(state: GameState, playerIndex: number, cardId: string, chosenC
   const color = resolveColor(card, chosenColor)
   if (color === null) return state
   const played: GameState = {
-    ...replaceHand(state, playerIndex, hand.filter((candidate) => candidate.id !== cardId)),
+    ...replaceHand(
+      state,
+      playerIndex,
+      hand.filter((candidate) => candidate.id !== cardId),
+    ),
     discardPile: [...state.discardPile, card],
     currentColor: color,
-    lastEvent: { type: 'played', playerIndex, card, chosenColor: card.color === 'wild' ? color : null },
+    lastEvent: {
+      type: 'played',
+      playerIndex,
+      card,
+      chosenColor: card.color === 'wild' ? color : null,
+    },
   }
   if (played.players[playerIndex].hand.length === 0) return finishRound(played, playerIndex)
   return applyCardEffect(played, card)
@@ -80,7 +90,10 @@ function drawOne(state: GameState, playerIndex: number): GameState {
   if (!canDraw(state, playerIndex)) return state
   const result = drawCards(state, playerIndex, 1)
   const drawnCard = result.drawn[0]
-  const next: GameState = { ...result.state, lastEvent: { type: 'drew', playerIndex, count: result.drawn.length } }
+  const next: GameState = {
+    ...result.state,
+    lastEvent: { type: 'drew', playerIndex, count: result.drawn.length },
+  }
   if (drawnCard && isCardPlayable(drawnCard, next)) return { ...next, drawnCardId: drawnCard.id }
   return advance(next, NEXT_SEAT)
 }
@@ -94,7 +107,11 @@ function takePenalty(state: GameState, playerIndex: number): GameState {
   if (!isPlayersTurn(state, playerIndex) || state.pendingPenalty === 0) return state
   const result = drawCards(state, playerIndex, state.pendingPenalty)
   const count = result.drawn.length
-  const settled = { ...result.state, pendingPenalty: 0, lastEvent: { type: 'took-penalty', playerIndex, count } as const }
+  const settled = {
+    ...result.state,
+    pendingPenalty: 0,
+    lastEvent: { type: 'took-penalty', playerIndex, count } as const,
+  }
   return advance(settled, NEXT_SEAT)
 }
 

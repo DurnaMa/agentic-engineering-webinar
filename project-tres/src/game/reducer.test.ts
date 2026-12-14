@@ -3,8 +3,11 @@ import { gameReducer } from './reducer'
 import { canDraw, isCardPlayable } from './rules'
 import { card, filler, makeState } from './testUtils'
 
-const play = (playerIndex: number, cardId: string, chosenColor?: 'red' | 'yellow' | 'green' | 'blue') =>
-  ({ type: 'PLAY_CARD', playerIndex, cardId, chosenColor }) as const
+const play = (
+  playerIndex: number,
+  cardId: string,
+  chosenColor?: 'red' | 'yellow' | 'green' | 'blue',
+) => ({ type: 'PLAY_CARD', playerIndex, cardId, chosenColor }) as const
 
 describe('matching', () => {
   const state = makeState([[]])
@@ -27,7 +30,10 @@ describe('matching', () => {
   it('ignores unplayable cards and moves of other players', () => {
     const blue4 = card('blue', 'number', 4)
     const red1 = card('red', 'number', 1)
-    const state2 = makeState([[blue4, ...filler(2)], [red1, ...filler(2)]])
+    const state2 = makeState([
+      [blue4, ...filler(2)],
+      [red1, ...filler(2)],
+    ])
     expect(gameReducer(state2, play(0, blue4.id))).toBe(state2)
     expect(gameReducer(state2, play(1, red1.id))).toBe(state2)
   })
@@ -36,7 +42,10 @@ describe('matching', () => {
 describe('special cards', () => {
   it('a number card passes the turn to the next player', () => {
     const red1 = card('red', 'number', 1)
-    const next = gameReducer(makeState([[red1, ...filler(2)], filler(3), filler(3)]), play(0, red1.id))
+    const next = gameReducer(
+      makeState([[red1, ...filler(2)], filler(3), filler(3)]),
+      play(0, red1.id),
+    )
     expect(next.currentPlayerIndex).toBe(1)
     expect(next.discardPile.at(-1)).toEqual(red1)
     expect(next.players[0].hand).toHaveLength(2)
@@ -44,13 +53,19 @@ describe('special cards', () => {
 
   it('skip jumps over the next player', () => {
     const skip = card('red', 'skip')
-    const next = gameReducer(makeState([[skip, ...filler(2)], filler(3), filler(3)]), play(0, skip.id))
+    const next = gameReducer(
+      makeState([[skip, ...filler(2)], filler(3), filler(3)]),
+      play(0, skip.id),
+    )
     expect(next.currentPlayerIndex).toBe(2)
   })
 
   it('reverse flips direction with 3+ players', () => {
     const reverse = card('red', 'reverse')
-    const next = gameReducer(makeState([[reverse, ...filler(2)], filler(3), filler(3)]), play(0, reverse.id))
+    const next = gameReducer(
+      makeState([[reverse, ...filler(2)], filler(3), filler(3)]),
+      play(0, reverse.id),
+    )
     expect(next.direction).toBe(-1)
     expect(next.currentPlayerIndex).toBe(2)
   })
@@ -63,7 +78,10 @@ describe('special cards', () => {
 
   it('draw two opens a penalty for the next player who then takes it and sits out', () => {
     const drawTwo = card('red', 'draw-two')
-    const afterPlay = gameReducer(makeState([[drawTwo, ...filler(2)], filler(3), filler(3)]), play(0, drawTwo.id))
+    const afterPlay = gameReducer(
+      makeState([[drawTwo, ...filler(2)], filler(3), filler(3)]),
+      play(0, drawTwo.id),
+    )
     expect(afterPlay.pendingPenalty).toBe(2)
     expect(afterPlay.currentPlayerIndex).toBe(1)
     const afterTake = gameReducer(afterPlay, { type: 'TAKE_PENALTY', playerIndex: 1 })
@@ -92,8 +110,16 @@ describe('special cards', () => {
 })
 
 describe('stacking draw cards', () => {
-  const penaltyState = (top: ReturnType<typeof card>, hand: ReturnType<typeof card>[], penalty: number) =>
-    makeState([hand, filler(3), filler(3)], { discardPile: [top], pendingPenalty: penalty, currentColor: 'blue' })
+  const penaltyState = (
+    top: ReturnType<typeof card>,
+    hand: ReturnType<typeof card>[],
+    penalty: number,
+  ) =>
+    makeState([hand, filler(3), filler(3)], {
+      discardPile: [top],
+      pendingPenalty: penalty,
+      currentColor: 'blue',
+    })
 
   it('allows only draw cards with equal or higher penalty, colour-blind', () => {
     const onDrawTwo = penaltyState(card('blue', 'draw-two'), [], 2)
@@ -111,7 +137,10 @@ describe('stacking draw cards', () => {
     const drawTwo = card('red', 'draw-two')
     const wd4 = card('wild', 'wild-draw-four')
     let state = penaltyState(card('blue', 'draw-two'), [drawTwo, ...filler(2)], 2)
-    state = { ...state, players: state.players.map((p, i) => (i === 1 ? { ...p, hand: [wd4, ...filler(2)] } : p)) }
+    state = {
+      ...state,
+      players: state.players.map((p, i) => (i === 1 ? { ...p, hand: [wd4, ...filler(2)] } : p)),
+    }
     state = gameReducer(state, play(0, drawTwo.id))
     expect(state.pendingPenalty).toBe(4)
     expect(state.currentColor).toBe('red')
@@ -133,7 +162,9 @@ describe('drawing', () => {
   })
 
   it('ends the turn when the drawn card does not fit', () => {
-    const state = makeState([[card('blue', 'number', 1)], filler(3)], { drawPile: [card('green', 'number', 2)] })
+    const state = makeState([[card('blue', 'number', 1)], filler(3)], {
+      drawPile: [card('green', 'number', 2)],
+    })
     const next = gameReducer(state, { type: 'DRAW_CARD', playerIndex: 0 })
     expect(next.players[0].hand).toHaveLength(2)
     expect(next.currentPlayerIndex).toBe(1)
@@ -173,7 +204,10 @@ describe('empty draw pile', () => {
   it('reshuffles the discard pile below the top card', () => {
     const top = card('red', 'number', 5)
     const below = [card('green', 'number', 3), card('yellow', 'number', 2)]
-    const state = makeState([[card('blue', 'number', 1)], filler(3)], { drawPile: [], discardPile: [...below, top] })
+    const state = makeState([[card('blue', 'number', 1)], filler(3)], {
+      drawPile: [],
+      discardPile: [...below, top],
+    })
     const next = gameReducer(state, { type: 'DRAW_CARD', playerIndex: 0 })
     expect(next.discardPile).toEqual([top])
     expect(next.players[0].hand).toHaveLength(2)

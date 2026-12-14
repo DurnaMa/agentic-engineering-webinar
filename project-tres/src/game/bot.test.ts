@@ -21,12 +21,17 @@ describe('placeholder bot', () => {
       pendingPenalty: 2,
       discardPile: [card('blue', 'draw-two')],
     })
-    expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({ type: 'TAKE_PENALTY', playerIndex: 1 })
+    expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({
+      type: 'TAKE_PENALTY',
+      playerIndex: 1,
+    })
   })
 
   it('plays the first playable card and picks the first colour for wilds', () => {
     const wild = card('wild', 'wild')
-    const state = makeState([filler(2), [card('blue', 'number', 1), wild]], { currentPlayerIndex: 1 })
+    const state = makeState([filler(2), [card('blue', 'number', 1), wild]], {
+      currentPlayerIndex: 1,
+    })
     expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({
       type: 'PLAY_CARD',
       playerIndex: 1,
@@ -37,14 +42,20 @@ describe('placeholder bot', () => {
 
   it('draws without a playable card', () => {
     const state = makeState([filler(2), [card('blue', 'number', 1)]], { currentPlayerIndex: 1 })
-    expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({ type: 'DRAW_CARD', playerIndex: 1 })
+    expect(choosePlaceholderBotAction(createBotView(state, 1))).toEqual({
+      type: 'DRAW_CARD',
+      playerIndex: 1,
+    })
   })
 
   it('finishes complete bot-only rounds without getting stuck', () => {
     for (let seed = 1; seed <= 30; seed++) {
       let state = createRound(3, seed)
       for (let move = 0; move < 2000 && state.phase === 'playing'; move++) {
-        const next = gameReducer(state, choosePlaceholderBotAction(createBotView(state, state.currentPlayerIndex)))
+        const next = gameReducer(
+          state,
+          choosePlaceholderBotAction(createBotView(state, state.currentPlayerIndex)),
+        )
         expect(next).not.toBe(state)
         state = next
       }

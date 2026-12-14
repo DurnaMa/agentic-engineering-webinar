@@ -9,7 +9,10 @@ export function nextRandom(rngState: number): { value: number; rngState: number 
 }
 
 /** Fisher-Yates shuffle without mutating the input. */
-export function shuffle<T>(items: readonly T[], rngState: number): { items: T[]; rngState: number } {
+export function shuffle<T>(
+  items: readonly T[],
+  rngState: number,
+): { items: T[]; rngState: number } {
   const result = [...items]
   let state = rngState
   for (let i = result.length - 1; i > 0; i--) {

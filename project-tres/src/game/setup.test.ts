@@ -22,7 +22,8 @@ describe('createRound', () => {
     state.players.forEach((p) => expect(p.hand).toHaveLength(HAND_SIZE))
     expect(state.players[0].isBot).toBe(false)
     expect(state.discardPile).toHaveLength(1)
-    const total = state.drawPile.length + state.discardPile.length + state.players.length * HAND_SIZE
+    const total =
+      state.drawPile.length + state.discardPile.length + state.players.length * HAND_SIZE
     expect(total).toBe(DECK_SIZE)
   })
 

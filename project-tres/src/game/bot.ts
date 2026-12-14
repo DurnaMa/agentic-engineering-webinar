@@ -20,13 +20,17 @@ export interface BotView {
 export function createBotView(state: GameState, playerIndex: number): BotView {
   const publicState: GameState = {
     ...state,
-    players: state.players.map((player, index) => (index === playerIndex ? player : { ...player, hand: [] })),
+    players: state.players.map((player, index) =>
+      index === playerIndex ? player : { ...player, hand: [] },
+    ),
     drawPile: [],
   }
   return {
     playerIndex,
     hand: [...state.players[playerIndex].hand],
-    opponentCardCounts: state.players.filter((_, index) => index !== playerIndex).map((p) => p.hand.length),
+    opponentCardCounts: state.players
+      .filter((_, index) => index !== playerIndex)
+      .map((p) => p.hand.length),
     topCard: topCard(state),
     currentColor: state.currentColor,
     pendingPenalty: state.pendingPenalty,

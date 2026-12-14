@@ -7,7 +7,12 @@ const ACTION_TYPES: CardType[] = ['skip', 'reverse', 'draw-two']
 function numberCards(color: Color): Card[] {
   const zero: Card = { id: `${color}-0`, color, type: 'number', value: 0 }
   const others = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((value) =>
-    ['a', 'b'].map((copy): Card => ({ id: `${color}-${value}-${copy}`, color, type: 'number', value })),
+    ['a', 'b'].map((copy): Card => ({
+      id: `${color}-${value}-${copy}`,
+      color,
+      type: 'number',
+      value,
+    })),
   )
   return [zero, ...others]
 }
