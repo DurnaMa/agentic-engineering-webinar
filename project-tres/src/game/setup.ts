@@ -55,9 +55,18 @@ export interface SeatSetup {
   isBot: boolean
 }
 
-/** Starts a round for any seating (2–4 players), e.g. a multiplayer table; seat 0 begins. */
-export function createRoundForSeats(seats: readonly SeatSetup[], seed: number): GameState {
-  const shuffled = shuffle(createDeck(), seed)
+/**
+ * Starts a round for any seating (2–4 players), e.g. a multiplayer table; seat 0 begins.
+ * A pre-shuffled deck (e.g. shuffled with a secure RNG on the server) replaces the seeded shuffle.
+ */
+export function createRoundForSeats(
+  seats: readonly SeatSetup[],
+  seed: number,
+  shuffledDeck?: readonly Card[],
+): GameState {
+  const shuffled = shuffledDeck
+    ? { items: [...shuffledDeck], rngState: seed }
+    : shuffle(createDeck(), seed)
   const pile = [...shuffled.items]
   const players = deal(
     seats.map((seat) => ({ name: seat.name, isBot: seat.isBot, hand: [] })),

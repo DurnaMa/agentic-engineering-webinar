@@ -55,6 +55,8 @@ Prüfen: <http://localhost:8787/health> antwortet mit `ok`.
 
 ## Hinweise
 
+- Schutz: höchstens 10 Verbindungen pro IP, Login innerhalb von 5 s, Mischen mit
+  kryptografischem Zufall (ADR 0008).
 - Tische liegen nur im Arbeitsspeicher. Ein Neustart des Servers beendet laufende Runden ohne
   Wertung.
 - Den Betrieb im Internet (HTTPS mit Caddy, Firewall, Hetzner) behandelt Epic 3c-2.

@@ -83,6 +83,29 @@ describe('game server', () => {
     })
   })
 
+  it('accepts only one login per connection', async () => {
+    let calls = 0
+    server = await startGameServer({
+      port: 0,
+      allowedOrigins: [ORIGIN],
+      verifyToken: async (token) => {
+        calls++
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        return USERS[token] ?? null
+      },
+      recordResult: async () => {},
+      log: () => {},
+    })
+    const client = connect(server.port)
+    await client.opened
+    for (let i = 0; i < 5; i++) client.send({ type: 'auth', token: 'token-kim' })
+    await client.next((m) => m.type === 'welcome')
+    client.send({ type: 'auth', token: 'token-alex' })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls).toBe(1)
+    client.socket.close()
+  })
+
   it('lets two players meet at a table without leaking hidden cards', async () => {
     const port = await start()
     const kim = connect(port)

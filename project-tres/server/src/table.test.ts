@@ -12,7 +12,7 @@ const KIM = { userId: 'u-kim', displayName: 'Kim' }
 const ALEX = { userId: 'u-alex', displayName: 'Alex' }
 const SAM = { userId: 'u-sam', displayName: 'Sam' }
 
-function setup() {
+function setup(codes: string[] = []) {
   const messages: { userId: string; message: ServerMessage }[] = []
   const results: { userId: string; won: boolean }[] = []
   const lobby = new Lobby({
@@ -24,7 +24,7 @@ function setup() {
     random: () => 0.25,
     send: (userId, message) => messages.push({ userId, message }),
     recordResult: (userId, won) => results.push({ userId, won }),
-    createCode: () => 'ABC234',
+    createCode: () => codes.shift() ?? 'ABC234',
   })
   const lastTable = (userId: string) => {
     const found = messages.filter((m) => m.userId === userId && m.message.type === 'table').at(-1)
@@ -61,6 +61,19 @@ describe('lobby', () => {
     lobby.handle(KIM, { type: 'add-bot' })
     lobby.handle(SAM, { type: 'join-table', code: 'ABC234' })
     expect(lastMessage(SAM.userId)).toEqual({ type: 'error', code: 'table-full' })
+  })
+
+  it('keeps the current seat when joining another table fails', () => {
+    const { lobby, lastTable, lastMessage } = setup(['AAAAAA', 'BBBBBB'])
+    lobby.handle(KIM, { type: 'create-table', difficulty: 'medium' })
+    lobby.handle(ALEX, { type: 'create-table', difficulty: 'medium' })
+    lobby.handle(ALEX, { type: 'add-bot' })
+    lobby.handle(ALEX, { type: 'start-round' })
+    lobby.handle(KIM, { type: 'join-table', code: 'BBBBBB' })
+    expect(lastMessage(KIM.userId)).toEqual({ type: 'error', code: 'table-started' })
+    lobby.handle(KIM, { type: 'add-bot' })
+    expect(lastTable(KIM.userId)!.code).toBe('AAAAAA')
+    expect(lastTable(KIM.userId)!.seats).toHaveLength(2)
   })
 
   it('lets only the host add bots and start, and needs two seats', () => {

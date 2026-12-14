@@ -19,6 +19,7 @@ const allowedOrigins = requireEnv('ALLOWED_ORIGINS')
 const server = await startGameServer({
   port: Number(process.env.PORT ?? 8787),
   allowedOrigins,
+  trustProxy: process.env.TRUST_PROXY === '1',
   verifyToken: (token) => verifyAccessToken(supabase, token),
   recordResult: (userId, won) => recordMultiplayerResult(supabase, userId, won),
 })

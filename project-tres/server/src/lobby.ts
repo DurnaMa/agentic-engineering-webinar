@@ -87,6 +87,9 @@ export class Lobby {
   private joinTable(user: TableUser, code: string) {
     const target = this.tables.get(code)
     if (!target) return 'table-not-found'
+    // Check first: a failed join must not cost the user their current seat.
+    const refused = target.canAccept(user.userId)
+    if (refused) return refused
     const current = this.tableOfUser.get(user.userId)
     if (current && current !== target) current.leave(user.userId)
     const error = target.join(user)

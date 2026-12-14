@@ -5,8 +5,10 @@ import {
   type RandomSource,
 } from '../../src/game/bot'
 import { redactForViewer } from '../../src/game/redact'
+import { secureSeed, secureShuffle, topUpDrawPile } from './secureDeck'
 import { gameReducer } from '../../src/game/reducer'
 import { canDraw, isPlayersTurn } from '../../src/game/rules'
+import { createDeck } from '../../src/game/deck'
 import { createRoundForSeats } from '../../src/game/setup'
 import type { GameAction, GameState } from '../../src/game/types'
 import {
@@ -104,15 +106,22 @@ export class Table {
     return this.seats.flatMap((seat) => (seat.userId ? [seat.userId] : []))
   }
 
+  /** Whether this user could join right now, without changing anything. */
+  canAccept(userId: string): ActionError {
+    if (this.seatIndexOf(userId) !== -1) return null
+    if (this.phase !== 'lobby') return 'table-started'
+    if (this.seats.length >= MAX_SEATS) return 'table-full'
+    return null
+  }
+
   /** Joins a new player, or reconnects one who is still seated. */
   join(user: TableUser): ActionError {
-    const existing = this.seatIndexOf(user.userId)
-    if (existing !== -1) {
+    if (this.seatIndexOf(user.userId) !== -1) {
       this.reconnect(user.userId)
       return null
     }
-    if (this.phase !== 'lobby') return 'table-started'
-    if (this.seats.length >= MAX_SEATS) return 'table-full'
+    const error = this.canAccept(user.userId)
+    if (error) return error
     this.seats.push(this.humanSeat(user))
     this.changed()
     return null
@@ -170,10 +179,10 @@ export class Table {
     // Seats that a bot took over during the last round are freed now.
     this.seats = this.seats.filter((seat) => !seat.replacedByBot)
     if (this.seats.length < MIN_SEATS) return 'not-enough-players'
-    const seed = Math.floor(this.deps.random() * 2 ** 32)
     this.game = createRoundForSeats(
       this.seats.map((seat) => ({ name: seat.name, isBot: seat.isBot })),
-      seed,
+      secureSeed(),
+      secureShuffle(createDeck()),
     )
     this.phase = 'playing'
     this.afterTransition()
@@ -294,8 +303,9 @@ export class Table {
 
   private apply(action: GameAction): void {
     if (!this.game) return
-    const next = gameReducer(this.game, action)
-    if (next === this.game) return // invalid move: nothing happens
+    const current = topUpDrawPile(this.game)
+    const next = gameReducer(current, action)
+    if (next === current) return // invalid move: nothing happens
     this.game = next
     this.afterTransition()
   }

@@ -6,24 +6,29 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from '../../src/multiplayer/protocol'
+import { Admission, clientIp, tokenExpiry } from './admission'
 import { Lobby } from './lobby'
 import { RateLimiter } from './rateLimiter'
 import type { TableUser } from './table'
 
 export const WS_PATH = '/ws'
 const MAX_MESSAGE_BYTES = 4 * 1024
-const AUTH_TIMEOUT_MS = 10_000
+const AUTH_TIMEOUT_MS = 5_000
 const HEARTBEAT_MS = 30_000
-const MAX_CONNECTIONS = 500
-/** Burst of 20 messages, then 5 per second; repeated abuse closes the connection. */
+/** Burst of 20 messages, then 5 per second; sustained abuse closes the connection. */
 const RATE_CAPACITY = 20
 const RATE_PER_SECOND = 5
 const MAX_RATE_VIOLATIONS = 20
+/** Close code that tells the browser to reconnect with a fresh token. */
+export const CLOSE_TOKEN_EXPIRED = 4002
+const CLOSE_UNAUTHORIZED = 4001
 
 export interface GameServerOptions {
   port: number
   /** Exact origins allowed to open a WebSocket, e.g. https://tres.example.org. */
   allowedOrigins: readonly string[]
+  /** Only behind our own reverse proxy: take the client IP from X-Forwarded-For. */
+  trustProxy?: boolean
   verifyToken(token: string): Promise<TableUser | null>
   recordResult(userId: string, won: boolean): Promise<void>
   log?: (message: string) => void
@@ -36,10 +41,22 @@ export interface RunningGameServer {
 
 interface Connection {
   socket: WebSocket
+  ip: string
   user: TableUser | null
+  authPending: boolean
   limiter: RateLimiter
   violations: number
   alive: boolean
+  timers: ReturnType<typeof setTimeout>[]
+}
+
+const send = (socket: WebSocket, message: ServerMessage) => {
+  if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message))
+}
+
+function refuse(socket: Duplex) {
+  socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
+  socket.destroy()
 }
 
 /** HTTP health endpoint plus the WebSocket game endpoint. See ADR 0005. */
@@ -47,10 +64,8 @@ export async function startGameServer(options: GameServerOptions): Promise<Runni
   const log = options.log ?? ((message: string) => console.log(message))
   const connections = new Map<string, Set<Connection>>()
   const allConnections = new Set<Connection>()
+  const admission = new Admission()
 
-  const send = (socket: WebSocket, message: ServerMessage) => {
-    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message))
-  }
   const lobby = new Lobby({
     scheduler: {
       now: () => Date.now(),
@@ -77,28 +92,35 @@ export async function startGameServer(options: GameServerOptions): Promise<Runni
   httpServer.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     const origin = request.headers.origin ?? ''
     const path = new URL(request.url ?? '/', 'http://localhost').pathname
-    if (
-      path !== WS_PATH ||
-      !options.allowedOrigins.includes(origin) ||
-      wss.clients.size >= MAX_CONNECTIONS
-    ) {
-      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n')
-      socket.destroy()
-      return
-    }
-    wss.handleUpgrade(request, socket, head, (ws) => wss.emit('connection', ws, request))
+    if (path !== WS_PATH || !options.allowedOrigins.includes(origin)) return refuse(socket)
+    const ip = clientIp(request, options.trustProxy ?? false)
+    if (!admission.admit(ip)) return refuse(socket)
+    wss.handleUpgrade(request, socket, head, (ws) => accept(ws, ip))
   })
 
-  const register = (connection: Connection, user: TableUser) => {
+  const register = (connection: Connection, user: TableUser, token: string) => {
     connection.user = user
+    admission.authenticated()
     const set = connections.get(user.userId) ?? new Set<Connection>()
     set.add(connection)
     connections.set(user.userId, set)
+    // The session ends with the token; the browser reconnects with a refreshed one.
+    const expiry = tokenExpiry(token)
+    if (expiry !== null) {
+      const timer = setTimeout(
+        () => connection.socket.close(CLOSE_TOKEN_EXPIRED, 'token expired'),
+        Math.max(0, expiry - Date.now()),
+      )
+      connection.timers.push(timer)
+    }
     send(connection.socket, { type: 'welcome', displayName: user.displayName })
     lobby.connected(user)
   }
 
   const unregister = (connection: Connection) => {
+    connection.timers.forEach(clearTimeout)
+    allConnections.delete(connection)
+    admission.release(connection.ip, connection.user !== null)
     const user = connection.user
     if (!user) return
     const set = connections.get(user.userId)
@@ -111,55 +133,65 @@ export async function startGameServer(options: GameServerOptions): Promise<Runni
 
   const handleAuth = async (connection: Connection, token: string) => {
     const user = await options.verifyToken(token).catch(() => null)
+    connection.authPending = false
+    if (connection.socket.readyState !== connection.socket.OPEN) return
     if (!user) {
       send(connection.socket, { type: 'error', code: 'unauthorized' })
-      connection.socket.close(4001, 'unauthorized')
+      connection.socket.close(CLOSE_UNAUTHORIZED, 'unauthorized')
       return
     }
-    if (connection.socket.readyState === connection.socket.OPEN) register(connection, user)
+    register(connection, user, token)
   }
 
   const handleMessage = (connection: Connection, message: ClientMessage) => {
     if (message.type === 'auth') {
-      if (!connection.user) void handleAuth(connection, message.token)
+      // One login per connection; parallel attempts would multiply calls to Supabase.
+      if (connection.user || connection.authPending) return
+      connection.authPending = true
+      void handleAuth(connection, message.token)
       return
     }
     if (!connection.user) return send(connection.socket, { type: 'error', code: 'unauthorized' })
     lobby.handle(connection.user, message)
   }
 
-  wss.on('connection', (socket: WebSocket) => {
+  const onRawMessage = (connection: Connection, data: string | null) => {
+    if (!connection.limiter.tryTake()) {
+      connection.violations++
+      if (connection.violations > MAX_RATE_VIOLATIONS) connection.socket.close(4008, 'rate limited')
+      else send(connection.socket, { type: 'error', code: 'rate-limited' })
+      return
+    }
+    connection.violations = Math.max(0, connection.violations - 1)
+    const message = data === null ? null : parseClientMessage(data)
+    if (!message) return send(connection.socket, { type: 'error', code: 'invalid-message' })
+    handleMessage(connection, message)
+  }
+
+  const accept = (socket: WebSocket, ip: string) => {
     const connection: Connection = {
       socket,
+      ip,
       user: null,
+      authPending: false,
       limiter: new RateLimiter(RATE_CAPACITY, RATE_PER_SECOND),
       violations: 0,
       alive: true,
+      timers: [],
     }
     allConnections.add(connection)
-    const authTimer = setTimeout(() => {
-      if (!connection.user) socket.close(4001, 'unauthorized')
-    }, AUTH_TIMEOUT_MS)
-
+    connection.timers.push(
+      setTimeout(() => {
+        if (!connection.user) socket.close(CLOSE_UNAUTHORIZED, 'unauthorized')
+      }, AUTH_TIMEOUT_MS),
+    )
     socket.on('pong', () => (connection.alive = true))
-    socket.on('message', (data, isBinary) => {
-      if (!connection.limiter.tryTake()) {
-        connection.violations++
-        if (connection.violations > MAX_RATE_VIOLATIONS) socket.close(4008, 'rate limited')
-        else send(socket, { type: 'error', code: 'rate-limited' })
-        return
-      }
-      const message = isBinary ? null : parseClientMessage(data.toString())
-      if (!message) return send(socket, { type: 'error', code: 'invalid-message' })
-      handleMessage(connection, message)
-    })
-    socket.on('close', () => {
-      clearTimeout(authTimer)
-      allConnections.delete(connection)
-      unregister(connection)
-    })
+    socket.on('message', (data, isBinary) =>
+      onRawMessage(connection, isBinary ? null : data.toString()),
+    )
+    socket.on('close', () => unregister(connection))
     socket.on('error', () => socket.terminate())
-  })
+  }
 
   // Drop connections that stopped answering (e.g. laptop lid closed) so the grace timer starts.
   const heartbeat = setInterval(() => {
