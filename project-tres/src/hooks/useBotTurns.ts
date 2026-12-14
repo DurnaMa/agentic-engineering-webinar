@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch } from 'react'
-import { chooseBotAction, createBotView } from '../game/bot'
+import { chooseBotAction, createBotView, type Difficulty } from '../game/bot'
 import type { GameAction, GameState } from '../game/types'
 
 export const BOT_TURN_DELAY_MS = 1000
@@ -12,13 +12,14 @@ export function useBotTurns(
   state: GameState,
   dispatch: Dispatch<GameAction>,
   paused: boolean,
+  difficulty: Difficulty,
 ): void {
   useEffect(() => {
     const current = state.players[state.currentPlayerIndex]
     if (paused || state.phase !== 'playing' || !current.isBot) return
     const timer = window.setTimeout(() => {
-      dispatch(chooseBotAction(createBotView(state, state.currentPlayerIndex)))
+      dispatch(chooseBotAction(createBotView(state, state.currentPlayerIndex), difficulty))
     }, BOT_TURN_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [state, dispatch, paused])
+  }, [state, dispatch, paused, difficulty])
 }

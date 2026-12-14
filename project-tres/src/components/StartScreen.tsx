@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { DIFFICULTIES } from '../game/bot'
 import { MAX_BOTS, MIN_BOTS } from '../game/setup'
+import { DIFFICULTY_LABELS, type Settings } from '../ui/settings'
 import { CardFace } from './CardView'
 import { RulesDialog } from './RulesDialog'
+import { SoundToggle } from './SoundToggle'
 import './StartScreen.scss'
 
 const BOT_OPTIONS = Array.from({ length: MAX_BOTS - MIN_BOTS + 1 }, (_, index) => MIN_BOTS + index)
@@ -9,10 +12,41 @@ const BOT_OPTIONS = Array.from({ length: MAX_BOTS - MIN_BOTS + 1 }, (_, index) =
 interface StartScreenProps {
   botCount: number
   onBotCountChange: (count: number) => void
+  settings: Settings
+  onSettingsChange: (settings: Settings) => void
   onStart: () => void
 }
 
-export function StartScreen({ botCount, onBotCountChange, onStart }: StartScreenProps) {
+function DifficultyPicker({
+  settings,
+  onSettingsChange,
+}: Pick<StartScreenProps, 'settings' | 'onSettingsChange'>) {
+  return (
+    <fieldset className="segmented">
+      <legend className="segmented__legend">Wie stark sollen die Bots spielen?</legend>
+      {DIFFICULTIES.map((difficulty) => (
+        <label key={difficulty} className="segmented__option">
+          <input
+            type="radio"
+            name="difficulty"
+            value={difficulty}
+            checked={settings.difficulty === difficulty}
+            onChange={() => onSettingsChange({ ...settings, difficulty })}
+          />
+          <span>{DIFFICULTY_LABELS[difficulty]}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+export function StartScreen({
+  botCount,
+  onBotCountChange,
+  settings,
+  onSettingsChange,
+  onStart,
+}: StartScreenProps) {
   const [rulesOpen, setRulesOpen] = useState(false)
   return (
     <main className="start">
@@ -41,6 +75,7 @@ export function StartScreen({ botCount, onBotCountChange, onStart }: StartScreen
           </label>
         ))}
       </fieldset>
+      <DifficultyPicker settings={settings} onSettingsChange={onSettingsChange} />
 
       <div className="start__actions">
         <button type="button" className="button button--primary button--large" onClick={onStart}>
@@ -49,6 +84,10 @@ export function StartScreen({ botCount, onBotCountChange, onStart }: StartScreen
         <button type="button" className="button button--ghost" onClick={() => setRulesOpen(true)}>
           Wie spielt man?
         </button>
+        <SoundToggle
+          enabled={settings.soundEnabled}
+          onToggle={() => onSettingsChange({ ...settings, soundEnabled: !settings.soundEnabled })}
+        />
       </div>
       <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </main>

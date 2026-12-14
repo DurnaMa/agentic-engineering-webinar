@@ -4,6 +4,8 @@ import { isCardPlayable, isPlayersTurn } from '../game/rules'
 import { createRound, HUMAN_INDEX } from '../game/setup'
 import type { Card, Color, GameState } from '../game/types'
 import { useBotTurns } from '../hooks/useBotTurns'
+import { useGameSounds } from '../hooks/useGameSounds'
+import { DIFFICULTY_LABELS, type Settings } from '../ui/settings'
 import { createSeed } from '../ui/seed'
 import { describeEvent, describeTurn, describeWinner } from '../ui/texts'
 import { ActionBar } from './ActionBar'
@@ -11,6 +13,7 @@ import { OpponentList, PlayerHand, TableCenter } from './Board'
 import { ColorPickerDialog } from './ColorPickerDialog'
 import { Modal } from './Modal'
 import { RulesDialog } from './RulesDialog'
+import { SoundToggle } from './SoundToggle'
 
 /**
  * Keyboard support: the played card's button disappears and focus would fall back to <body>.
@@ -25,12 +28,20 @@ function useFocusOnTurnStart(myTurn: boolean, areaRef: RefObject<HTMLElement | n
 
 interface GameScreenProps {
   botCount: number
+  settings: Settings
+  onSettingsChange: (settings: Settings) => void
   onExit: () => void
   /** Optional fixed start state, e.g. for tests; a fresh random round otherwise. */
   initialState?: GameState
 }
 
-export function GameScreen({ botCount, onExit, initialState }: GameScreenProps) {
+export function GameScreen({
+  botCount,
+  settings,
+  onSettingsChange,
+  onExit,
+  initialState,
+}: GameScreenProps) {
   const [state, dispatch] = useReducer(
     gameReducer,
     initialState,
@@ -38,7 +49,8 @@ export function GameScreen({ botCount, onExit, initialState }: GameScreenProps) 
   )
   const [rulesOpen, setRulesOpen] = useState(false)
   const [wildCardId, setWildCardId] = useState<string | null>(null)
-  useBotTurns(state, dispatch, rulesOpen)
+  useBotTurns(state, dispatch, rulesOpen, settings.difficulty)
+  useGameSounds(state, settings.soundEnabled)
 
   const myTurn = isPlayersTurn(state, HUMAN_INDEX)
   const playerAreaRef = useRef<HTMLElement>(null)
@@ -67,8 +79,15 @@ export function GameScreen({ botCount, onExit, initialState }: GameScreenProps) 
   return (
     <div className="game">
       <header className="game__header">
-        <h1 className="game__title">tres</h1>
+        <div className="game__brand">
+          <h1 className="game__title">tres</h1>
+          <span className="game__difficulty">Bots: {DIFFICULTY_LABELS[settings.difficulty]}</span>
+        </div>
         <div className="game__header-actions">
+          <SoundToggle
+            enabled={settings.soundEnabled}
+            onToggle={() => onSettingsChange({ ...settings, soundEnabled: !settings.soundEnabled })}
+          />
           <button type="button" className="button button--ghost" onClick={() => setRulesOpen(true)}>
             Wie spielt man?
           </button>
