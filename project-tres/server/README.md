@@ -59,4 +59,4 @@ Prüfen: <http://localhost:8787/health> antwortet mit `ok`.
   kryptografischem Zufall (ADR 0008).
 - Tische liegen nur im Arbeitsspeicher. Ein Neustart des Servers beendet laufende Runden ohne
   Wertung.
-- Den Betrieb im Internet (HTTPS mit Caddy, Firewall, Hetzner) behandelt Epic 3c-2.
+- Online stellen mit HTTPS auf einem Hetzner-Server: [`../deploy/HETZNER.md`](../deploy/HETZNER.md).

@@ -29,3 +29,6 @@ dist-ssr
 # Game server secrets and build output
 server/.env
 server/dist
+
+# Production settings with secrets
+deploy/.env*

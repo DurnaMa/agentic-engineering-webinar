@@ -1,0 +1,68 @@
+# Production on the Hetzner server: Caddy (HTTPS + game) in front of the game server.
+# Start from project-tres/deploy:  docker compose up -d --build
+# All settings come from deploy/.env (copy env.example). See HETZNER.md.
+name: tres
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  game-server:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:?SUPABASE_URL fehlt in deploy/.env}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?SUPABASE_SECRET_KEY fehlt in deploy/.env}
+      ALLOWED_ORIGINS: https://${TRES_DOMAIN:?TRES_DOMAIN fehlt in deploy/.env}
+      TRUST_PROXY: '1'
+    # No published port: only Caddy reaches the game server (port 8787 is also used in
+    # deploy/Caddyfile and server/Dockerfile).
+    expose:
+      - '8787'
+    cap_drop:
+      - ALL
+
+  caddy:
+    <<: *hardening
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?SUPABASE_PUBLISHABLE_KEY fehlt in deploy/.env}
+        VITE_GAME_SERVER_URL: wss://${TRES_DOMAIN}/ws
+    environment:
+      TRES_DOMAIN: ${TRES_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL fehlt in deploy/.env}
+      SUPABASE_URL: ${SUPABASE_URL}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    depends_on:
+      game-server:
+        condition: service_healthy
+
+volumes:
+  # Certificates live here; keep the volume so Let's Encrypt is not asked again on every restart.
+  caddy_data:
+  caddy_config:
