@@ -54,7 +54,7 @@ Beim DNS-Anbieter deiner Domain für die Subdomain (z. B. `tres.example.org`) ei
 - `A`-Eintrag → IPv4 des Servers
 - `AAAA`-Eintrag → IPv6 des Servers
 
-Prüfen (kann ein paar Minuten dauern): `$ nslookup tres.example.org` zeigt die Server-IP.
+Prüfen (kann ein paar Minuten dauern): `nslookup tres.example.org` zeigt die Server-IP.
 
 ## 4. Server absichern
 
@@ -87,7 +87,7 @@ sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractiveauthe
 Die letzte Zeile muss dreimal `no` zeigen. Steht irgendwo `yes`, gewinnt eine andere Datei in
 `/etc/ssh/sshd_config.d/`; dort den Eintrag auf `no` setzen und `systemctl restart ssh` wiederholen.
 
-> **Wichtig:** Das Root-Fenster offen lassen und in einem **zweiten** Terminal `$ ssh tres@<server-ip>`
+> **Wichtig:** Das Root-Fenster offen lassen und in einem **zweiten** Terminal `ssh tres@<server-ip>`
 > testen (auf deinem Rechner). Erst wenn das klappt, das Root-Fenster schließen. Ab jetzt immer als
 > `tres` anmelden.
 
@@ -110,7 +110,7 @@ sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io doc
 sudo usermod -aG docker tres
 ```
 
-Ab- und wieder anmelden, dann prüfen: `# docker compose version`.
+Ab- und wieder anmelden, dann prüfen: `docker compose version`.
 
 Mitglieder der Gruppe `docker` haben praktisch Root-Rechte. Deshalb darf nur dein eigener Benutzer
 darin sein.
