@@ -14,13 +14,13 @@ Browser ──HTTPS──▶ Caddy (Spiel + Zertifikat) ──/ws──▶ Spiel
 Zeitbedarf: etwa 1 Stunde. Du brauchst einen Hetzner-Cloud-Account, Zugriff auf die DNS-Einstellungen
 deiner Domain und dein Supabase-Projekt.
 
-> Befehle mit `$` tippst du auf **deinem Rechner**, Befehle mit `#` auf dem **Server**
-> (das `$`/`#` nicht mit eintippen).
+> Schritt 1–3 passieren auf **deinem Rechner** bzw. im Browser. Ab Schritt 4 tippst du alle Befehle
+> auf dem **Server**, nachdem du dich mit `ssh` angemeldet hast.
 
 ## 1. SSH-Schlüssel (falls noch keiner da ist)
 
 ```bash
-$ ssh-keygen -t ed25519 -C "hetzner-tres"
+ssh-keygen -t ed25519 -C "hetzner-tres"
 ```
 
 Enter für den Standardpfad und ein Passwort für den Schlüssel vergeben. Der öffentliche Teil liegt in
@@ -61,48 +61,53 @@ Prüfen (kann ein paar Minuten dauern): `$ nslookup tres.example.org` zeigt die 
 Als root anmelden (nur dieses eine Mal):
 
 ```bash
-$ ssh root@<server-ip>
+ssh root@<server-ip>
 ```
 
 **Eigenen Benutzer anlegen** und deinen Schlüssel übernehmen:
 
 ```bash
-# adduser tres
-# usermod -aG sudo tres
-# rsync --archive --chown=tres:tres ~/.ssh /home/tres
+adduser tres
+usermod -aG sudo tres
+rsync --archive --chown=tres:tres ~/.ssh /home/tres
 ```
 
 **SSH nur mit Schlüssel, kein Root-Login:**
 
 ```bash
-# cat > /etc/ssh/sshd_config.d/00-hardening.conf <<'CONF'
+cat > /etc/ssh/sshd_config.d/00-hardening.conf <<'CONF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 CONF
-# sshd -t && systemctl restart ssh
+sshd -t && systemctl restart ssh
+sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication) '
 ```
 
+Die letzte Zeile muss dreimal `no` zeigen. Steht irgendwo `yes`, gewinnt eine andere Datei in
+`/etc/ssh/sshd_config.d/`; dort den Eintrag auf `no` setzen und `systemctl restart ssh` wiederholen.
+
 > **Wichtig:** Das Root-Fenster offen lassen und in einem **zweiten** Terminal `$ ssh tres@<server-ip>`
-> testen. Erst wenn das klappt, das Root-Fenster schließen. Ab jetzt immer als `tres` anmelden.
+> testen (auf deinem Rechner). Erst wenn das klappt, das Root-Fenster schließen. Ab jetzt immer als
+> `tres` anmelden.
 
 **Automatische Sicherheitsupdates** (bei Ubuntu vorinstalliert, hier nur einschalten):
 
 ```bash
-$ ssh tres@<server-ip>
-# sudo apt update && sudo apt upgrade -y
-# sudo dpkg-reconfigure -plow unattended-upgrades     # „Ja“ wählen
+sudo apt update && sudo apt upgrade -y
+sudo dpkg-reconfigure -plow unattended-upgrades     # „Ja“ wählen
+sudo reboot                                         # falls ein neuer Kernel kam; danach neu anmelden
 ```
 
 ## 5. Docker installieren (offizielles Paket)
 
 ```bash
-# sudo apt install -y ca-certificates curl git
-# sudo install -m 0755 -d /etc/apt/keyrings
-# sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-# echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
-# sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-# sudo usermod -aG docker tres
+sudo apt install -y ca-certificates curl git
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker tres
 ```
 
 Ab- und wieder anmelden, dann prüfen: `# docker compose version`.
@@ -122,19 +127,23 @@ darin sein.
 ## 7. Spiel holen, konfigurieren, starten
 
 ```bash
-# git clone https://github.com/<dein-account>/<dein-repo>.git
-# cd <dein-repo>/project-tres/deploy
-# cp env.example .env
-# nano .env          # ausfüllen, siehe Kommentare in der Datei
-# chmod 600 .env
-# docker compose up -d --build
+git clone https://github.com/<dein-account>/<dein-repo>.git   # Hinweis unten bei privatem Repo
+cd <dein-repo>/project-tres/deploy
+cp env.example .env
+nano .env          # ausfüllen, siehe Kommentare in der Datei
+chmod 600 .env
+docker compose up -d --build
 ```
+
+**Privates Repo?** GitHub fragt dann nach Benutzername und Passwort. Als Passwort ein
+[Fine-grained Token](https://github.com/settings/personal-access-tokens) mit nur **Lesezugriff auf
+Contents** für genau dieses Repo eingeben. Dein GitHub-Passwort funktioniert hier nicht.
 
 Der erste Build dauert ein paar Minuten. Danach:
 
 ```bash
-# docker compose ps            # beide Container „running“, game-server „healthy“
-# docker compose logs -f web   # Caddy meldet „certificate obtained successfully“ (Strg+C beendet)
+docker compose ps            # beide Container „running“, game-server „healthy“
+docker compose logs -f caddy   # Caddy meldet „certificate obtained successfully“ (Strg+C beendet)
 ```
 
 `deploy/.env` enthält den **geheimen Supabase-Schlüssel**. Die Datei ist von Git und Docker-Build
@@ -156,20 +165,20 @@ ausgeschlossen und darf den Server nie verlassen. Nicht in Chats, Screenshots od
 Runde):
 
 ```bash
-# cd <dein-repo> && git pull
-# cd project-tres/deploy && docker compose up -d --build
+cd <dein-repo> && git pull
+cd project-tres/deploy && docker compose up -d --build
 ```
 
 **Monatlich:** Basis-Images mit Sicherheitsupdates neu bauen und alte Images löschen.
 
 ```bash
-# docker compose build --pull && docker compose up -d && docker image prune -f
+docker compose build --pull && docker compose up -d && docker image prune -f
 ```
 
 **Logs:**
 
 ```bash
-# docker compose logs --tail 100 game-server
+docker compose logs --tail 100 game-server
 ```
 
 Die Logs werden automatisch auf je 3 × 10 MB begrenzt.
@@ -181,7 +190,7 @@ Die Zertifikate stehen im Docker-Volume `caddy_data` und werden bei Verlust neu 
 
 | Symptom | Ursache / Lösung |
 | --- | --- |
-| Caddy-Log: Zertifikat schlägt fehl | DNS zeigt noch nicht auf den Server, oder Port 80/443 fehlt in der Hetzner-Firewall. Prüfen, dann `docker compose restart web`. |
+| Caddy-Log: Zertifikat schlägt fehl | DNS zeigt noch nicht auf den Server, oder Port 80/443 fehlt in der Hetzner-Firewall. Prüfen, dann `docker compose restart caddy`. |
 | `docker compose up` meldet „… fehlt in deploy/.env“ | Wert in `deploy/.env` ergänzen. |
 | „Mit Freunden spielen“ fehlt | Nicht angemeldet. |
 | Verbindung zum Tisch klappt nicht (Konsole: 403) | `TRES_DOMAIN` passt nicht exakt zur aufgerufenen Adresse (z. B. mit `www.`). |

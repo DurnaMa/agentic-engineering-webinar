@@ -1,5 +1,11 @@
 # Changelog – tres
 
+## [2026-12-15] Epic 3c-2 – Online stellen
+
+- Fertiges Setup, um tres mit HTTPS unter der eigenen Subdomain auf einem Hetzner-Server zu betreiben (Spiel und Mehrspieler-Server unter einer Adresse)
+- Schritt-für-Schritt-Anleitung `deploy/HETZNER.md`: Server, Firewall, sicherer SSH-Zugang, automatische Updates, Docker, Supabase-Einstellungen, Updates einspielen
+- Zusätzlicher Schutz im Browser durch strenge Sicherheits-Header
+
 ## [2026-12-14] Epic 3c-1 – Mehrspieler
 
 - „Mit Freunden spielen“ (mit Account): privaten Tisch eröffnen und per Code oder Einladungslink mit 2–4 Plätzen spielen

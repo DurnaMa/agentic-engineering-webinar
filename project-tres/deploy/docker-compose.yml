@@ -25,13 +25,14 @@ services:
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?SUPABASE_SECRET_KEY fehlt in deploy/.env}
       ALLOWED_ORIGINS: https://${TRES_DOMAIN:?TRES_DOMAIN fehlt in deploy/.env}
       TRUST_PROXY: '1'
-    # No published port: only Caddy reaches the game server.
+    # No published port: only Caddy reaches the game server (port 8787 is also used in
+    # deploy/Caddyfile and server/Dockerfile).
     expose:
       - '8787'
     cap_drop:
       - ALL
 
-  web:
+  caddy:
     <<: *hardening
     build:
       context: ..
