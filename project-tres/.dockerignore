@@ -7,3 +7,5 @@ server/.env
 specs
 docs
 *.stackdump
+**/.env
+deploy/.env

@@ -1,5 +1,5 @@
 # Lokales Setup für Epic 3c-1: nur der Spielserver.
-# Das Frontend läuft lokal mit `npm run dev`; Caddy/HTTPS kommt in Epic 3c-2.
+# Das Frontend läuft lokal mit `npm run dev`. Produktion mit Caddy/HTTPS: deploy/.
 services:
   game-server:
     build:
