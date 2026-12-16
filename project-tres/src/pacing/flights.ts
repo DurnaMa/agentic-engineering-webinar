@@ -153,6 +153,8 @@ export function calculateTotalFlightTimeMs(flights: readonly Flight[]): number {
 
 /** No seat sees card faces: only the number of cards and events counts for the timing. */
 const NEUTRAL_VIEWER = -1
+/** Which cards a viewer sees does not change how long the flights take. */
+const NO_VIEWER_CARDS: Card[] = []
 
 /**
  * How long the flights of the last transition take, the same for every viewer.
@@ -164,6 +166,6 @@ export function calculateTransitionDurationMs(
 ): number {
   if (pacing.flightMs <= 0) return 0
   const context: GroupContext = { next, viewer: NEUTRAL_VIEWER, pacing }
-  const groups = next.events.map((event) => createEventGroup(event, [], context))
+  const groups = next.events.map((event) => createEventGroup(event, NO_VIEWER_CARDS, context))
   return calculateTotalFlightTimeMs(scheduleGroups(groups, pacing))
 }

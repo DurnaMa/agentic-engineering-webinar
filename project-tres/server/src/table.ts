@@ -314,7 +314,8 @@ export class Table {
   private afterTransition(): void {
     this.gameVersion++
     if (this.game?.phase === 'round-over') this.finishRound()
-    else this.scheduleNextMove()
+    // Browsers first show the card flights of this move; time only counts after they landed.
+    else this.scheduleNextMove(calculateTransitionDurationMs(this.game!))
     this.changed()
   }
 
@@ -328,14 +329,13 @@ export class Table {
     })
   }
 
-  private scheduleNextMove(): void {
+  /** `flightsMs`: card flights still to show first; 0 when no move happened (seat changes). */
+  private scheduleNextMove(flightsMs = 0): void {
     this.clearTurnTimers()
     const game = this.game
     if (!game || game.phase !== 'playing') return
     const index = game.currentPlayerIndex
     const seat = this.seats[index]
-    // Browsers first show the card flights of the last move; time only counts after they landed.
-    const flightsMs = calculateTransitionDurationMs(game)
     if (seat.isBot || seat.replacedByBot) return this.scheduleBotMove(game, index, flightsMs)
     const turnMs = flightsMs + TURN_TIME_MS
     this.turnDeadline = this.deps.scheduler.now() + turnMs

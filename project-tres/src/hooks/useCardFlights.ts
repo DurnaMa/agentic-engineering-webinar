@@ -1,4 +1,6 @@
 import {
+  type Dispatch,
+  type SetStateAction,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -119,13 +121,23 @@ function toActiveFlights(state: GameState, flights: PositionedFlight[]): ActiveF
   return { state, flights, totalMs: calculateTotalFlightTimeMs(flights) }
 }
 
+interface PlanInput {
+  previous: GameState | null
+  state: GameState
+  viewer: number
+  pacing: Pacing
+  animateInitial: boolean
+}
+
+/** Flights for the step from `previous` to `state`; none for a first state that should not move. */
+function planTransition({ previous, state, viewer, pacing, animateInitial }: PlanInput): Flight[] {
+  if (previous === null && !animateInitial) return []
+  return planFlights(previous, state, viewer, pacing)
+}
+
 /** Plans and measures the flights of every new game state, right after it was rendered. */
-function usePlannedFlights(
-  state: GameState,
-  viewer: number,
-  pacing: Pacing,
-  animateInitial: boolean,
-) {
+function usePlannedFlights(input: Omit<PlanInput, 'previous'>) {
+  const { state, viewer, pacing, animateInitial } = input
   const rootRef = useRef<HTMLDivElement>(null)
   const previousRef = useRef<GameState | null>(null)
   const lastHandRef = useRef(new Map<string, AnchorBox>())
@@ -134,15 +146,41 @@ function usePlannedFlights(
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root || previousRef.current === state) return
-    const skip = previousRef.current === null && !animateInitial
-    const planned = skip ? [] : planFlights(previousRef.current, state, viewer, pacing)
+    const planned = planTransition({
+      previous: previousRef.current,
+      state,
+      viewer,
+      pacing,
+      animateInitial,
+    })
     previousRef.current = state
     generationRef.current += 1
-    const flights = positionAllFlights(planned, root, lastHandRef.current, generationRef.current)
-    setActive(toActiveFlights(state, flights))
+    setActive(
+      toActiveFlights(
+        state,
+        positionAllFlights(planned, root, lastHandRef.current, generationRef.current),
+      ),
+    )
     lastHandRef.current = measureHandCards(root)
   }, [state, viewer, pacing, animateInitial])
   return { rootRef, active, setActive }
+}
+
+/** Tracks which flights have landed and ends all flights once the last card is down. */
+function useFlightLifecycle(
+  active: ActiveFlights,
+  setActive: Dispatch<SetStateAction<ActiveFlights>>,
+) {
+  const [landedFlightIds, setLandedFlightIds] = useState(NONE_LANDED)
+  const finish = useCallback(() => {
+    setActive((current) => ({ ...current, flights: [], totalMs: 0 }))
+    setLandedFlightIds(NONE_LANDED)
+  }, [setActive])
+  useFlightTimer(active, finish)
+  const onLanded = useCallback((flightId: string) => {
+    setLandedFlightIds((previousIds) => new Set(previousIds).add(flightId))
+  }, [])
+  return { landedFlightIds, onLanded }
 }
 
 /** Ends the flights once the last card has landed, whatever the animation library reports. */
@@ -186,17 +224,13 @@ export function useCardFlights(
   { animateInitial = true }: CardFlightOptions = {},
 ): CardFlights {
   // Flights always run, also with "reduce motion" in the OS: they show what happens (ADR 0012).
-  const planned = usePlannedFlights(state, viewer, pacing, animateInitial)
-  const { rootRef, active, setActive } = planned
-  const [landedFlightIds, setLandedFlightIds] = useState(NONE_LANDED)
-  const finish = useCallback(() => {
-    setActive((current) => ({ ...current, flights: [], totalMs: 0 }))
-    setLandedFlightIds(NONE_LANDED)
-  }, [setActive])
-  useFlightTimer(active, finish)
-  const onLanded = useCallback((flightId: string) => {
-    setLandedFlightIds((previousIds) => new Set(previousIds).add(flightId))
-  }, [])
+  const { rootRef, active, setActive } = usePlannedFlights({
+    state,
+    viewer,
+    pacing,
+    animateInitial,
+  })
+  const { landedFlightIds, onLanded } = useFlightLifecycle(active, setActive)
   return useMemo(
     () => buildCardFlights(active, landedFlightIds, { rootRef, onLanded }),
     [active, landedFlightIds, rootRef, onLanded],

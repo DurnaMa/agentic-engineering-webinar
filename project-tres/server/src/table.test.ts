@@ -147,6 +147,14 @@ describe('playing at a table', () => {
     expect(lastTable(KIM.userId)!.game!.currentPlayerIndex).toBe(1)
   })
 
+  it('adds no flight time when only a seat changes', () => {
+    const { lobby, lastTable } = startedTable()
+    vi.advanceTimersByTime(5_000)
+    lobby.handle(ALEX, { type: 'leave-table' })
+    const view = lastTable(KIM.userId)!
+    expect(view.turnDeadline).toBe(view.serverTime + TURN_TIME_MS)
+  })
+
   it('lets bots think 1 to 4 seconds after the cards have landed', () => {
     const { lobby, lastTable } = setup()
     lobby.handle(KIM, { type: 'create-table', difficulty: 'medium' })

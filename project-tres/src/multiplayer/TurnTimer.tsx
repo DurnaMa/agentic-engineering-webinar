@@ -9,6 +9,8 @@ interface TurnTimerProps {
 }
 
 const WARNING_SECONDS = 15
+/** Name shown for the viewer's own turn. */
+export const YOU_LABEL = 'Du'
 
 /** Remaining turn time, ticking once per second (not a live region, to avoid noise). */
 export function TurnTimer({ deadline, clockOffsetMs, who }: TurnTimerProps) {
@@ -28,7 +30,7 @@ export function TurnTimer({ deadline, clockOffsetMs, who }: TurnTimerProps) {
     <div className={`turn-timer ${warning ? 'turn-timer--warning' : ''}`}>
       <span className="turn-timer__bar" style={{ width: `${percent}%` }} aria-hidden="true" />
       <span className="turn-timer__text">
-        {who === 'Du' ? 'Deine Zugzeit' : `Zugzeit ${who}`}: {seconds} s
+        {who === YOU_LABEL ? 'Deine Zugzeit' : `Zugzeit ${who}`}: {seconds} s
       </span>
     </div>
   )
