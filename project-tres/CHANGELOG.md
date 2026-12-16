@@ -7,7 +7,7 @@
 - Zu Rundenbeginn werden die Karten reihum ausgeteilt
 - Bots überlegen wie Menschen: 2–4 Sekunden, wenn sie eine Wahl haben, 1–2 Sekunden, wenn sie ziehen müssen
 - Solange Karten fliegen, ist nichts anklickbar; das Rundenende erscheint erst, wenn die letzte Karte gelandet ist
-- Mit der Systemeinstellung „Bewegung reduzieren“ erscheinen Karten ohne Flug
+- Die Kartenflüge laufen immer, ohne dass man im Betriebssystem etwas einstellen muss
 - Hinweis: Im Mehrspieler-Modus ändert sich noch nichts, das folgt mit Epic 4b
 
 ## [2026-12-16] E-Mails im tres-Design

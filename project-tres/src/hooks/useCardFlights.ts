@@ -1,4 +1,3 @@
-import { useReducedMotion } from 'motion/react'
 import {
   useCallback,
   useEffect,
@@ -21,7 +20,7 @@ import {
   type Flight,
   type FlightAnchor,
 } from '../pacing/flights'
-import { NO_FLIGHTS, type Pacing } from '../pacing/pacing'
+import type { Pacing } from '../pacing/pacing'
 
 /** Centre and height of an anchor, relative to the table root (stays valid when the page scrolls). */
 export interface AnchorBox {
@@ -168,8 +167,8 @@ function buildCardFlights(
  * The game state itself is never delayed or changed.
  */
 export function useCardFlights(state: GameState, viewer: number, pacing: Pacing): CardFlights {
-  const effectivePacing = useReducedMotion() ? NO_FLIGHTS : pacing
-  const { rootRef, active, setActive } = usePlannedFlights(state, viewer, effectivePacing)
+  // Flights always run, also with "reduce motion" in the OS: they show what happens (ADR 0012).
+  const { rootRef, active, setActive } = usePlannedFlights(state, viewer, pacing)
   const [landedFlightIds, setLandedFlightIds] = useState(NONE_LANDED)
   const finish = useCallback(() => {
     setActive(NO_ACTIVE)
