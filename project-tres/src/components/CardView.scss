@@ -1,13 +1,10 @@
-$card-width: 4rem;
-$card-height: 6rem;
-
 .card {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: $card-width;
-  height: $card-height;
+  width: var(--card-width);
+  height: var(--card-height);
   border: 3px solid var(--color-card-rim);
   border-radius: var(--radius-md);
   color: var(--color-card-rim);
@@ -56,8 +53,8 @@ $card-height: 6rem;
   }
 
   &--large {
-    width: $card-width * 1.5;
-    height: $card-height * 1.5;
+    width: calc(var(--card-width) * var(--card-scale-large));
+    height: calc(var(--card-height) * var(--card-scale-large));
     font-size: 1.5rem;
   }
 
@@ -71,26 +68,26 @@ $card-height: 6rem;
 
   &__symbol {
     position: relative;
-    font-size: 2rem;
+    font-size: calc(var(--card-height) / 3);
     line-height: 1;
     text-shadow: 0 1px 0 rgb(0 0 0 / 25%);
 
     &--wide {
-      font-size: 1.5rem;
+      font-size: calc(var(--card-height) / 4);
     }
   }
 
   &--large &__symbol {
-    font-size: 3rem;
+    font-size: calc(var(--card-height) * var(--card-scale-large) / 3);
 
     &--wide {
-      font-size: 2.25rem;
+      font-size: calc(var(--card-height) * var(--card-scale-large) / 4);
     }
   }
 
   &__corner {
     position: absolute;
-    font-size: 0.75rem;
+    font-size: max(0.625rem, calc(var(--card-height) / 8));
     line-height: 1;
 
     &--top {
@@ -107,7 +104,7 @@ $card-height: 6rem;
 
   &__logo {
     font-style: italic;
-    font-size: 1rem;
+    font-size: calc(var(--card-height) / 6);
     letter-spacing: 0.04em;
     color: var(--color-accent);
   }

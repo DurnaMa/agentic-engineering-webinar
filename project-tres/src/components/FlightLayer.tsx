@@ -3,7 +3,7 @@ import type { AnchorBox, PositionedFlight } from '../hooks/useCardFlights'
 import { CardBack, CardFace } from './CardView'
 import './FlightLayer.scss'
 
-/** Height of a normal card in rem (see CardView.scss); flights scale from it. */
+/** Fallback height of a normal card in rem, where the `--card-height` token cannot be read. */
 const CARD_HEIGHT_REM = 6
 /** Card width / height of a normal card. */
 const CARD_ASPECT = 4 / 6
@@ -20,9 +20,12 @@ function convertMsToSeconds(milliseconds: number): number {
   return milliseconds / MS_PER_SECOND
 }
 
+/** Height of a normal card in px; it follows the screen height (`--card-height`, Epic 5). */
 function readCardHeightPx(): number {
-  const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize)
-  return CARD_HEIGHT_REM * (rootFontSize || DEFAULT_ROOT_FONT_SIZE_PX)
+  const rootStyle = getComputedStyle(document.documentElement)
+  const tokenPx = parseFloat(rootStyle.getPropertyValue('--card-height'))
+  if (tokenPx > 0) return tokenPx
+  return CARD_HEIGHT_REM * (parseFloat(rootStyle.fontSize) || DEFAULT_ROOT_FONT_SIZE_PX)
 }
 
 /** Translate and scale so the normal-sized card sits centred on the anchor. */

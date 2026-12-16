@@ -1,4 +1,13 @@
 // Design tokens as CSS custom properties, so components and future themes share one source.
+
+// Registered as a length so scripts read the resolved size in px (the card flights need it).
+// The initial value must not depend on the font size, so it is given in px (= 6rem).
+@property --card-height {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 96px;
+}
+
 :root {
   --color-bg: #12161f;
   --color-surface: #1d2430;
@@ -40,6 +49,21 @@
   --duration-turn-pulse: 2s;
   --glow-turn-soft: rgb(255 209 102 / 25%);
   --glow-turn-strong: rgb(255 209 102 / 70%);
+
+  // Card sizes follow the screen height, so the whole table fits without scrolling (Epic 5).
+  --card-height: clamp(3.5rem, 12dvh, 6rem);
+  --card-width: calc(var(--card-height) * 2 / 3);
+  --card-scale-large: 1.5;
+  // Every hand card stays at least this wide when cards overlap, so it can still be tapped.
+  --hand-card-min-visible: 1.5rem;
+}
+
+// Low landscape screens (phones held sideways): the table sits next to the opponents.
+@media (orientation: landscape) and (max-height: 32rem) {
+  :root {
+    --card-height: clamp(3.5rem, 19dvh, 6rem);
+    --card-scale-large: 1.35;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
