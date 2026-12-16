@@ -19,7 +19,9 @@ export function TurnTimer({ deadline, clockOffsetMs, who }: TurnTimerProps) {
     return () => clearInterval(timer)
   }, [deadline])
   if (deadline === null) return null
-  const seconds = Math.max(0, Math.ceil((deadline - (now + clockOffsetMs)) / 1000))
+  // While cards still fly the deadline lies a bit further out; the display stays at the full time.
+  const remainingMs = Math.min(TURN_TIME_MS, deadline - (now + clockOffsetMs))
+  const seconds = Math.max(0, Math.ceil(remainingMs / 1000))
   const warning = seconds <= WARNING_SECONDS
   const percent = Math.min(100, (seconds * 1000 * 100) / TURN_TIME_MS)
   return (

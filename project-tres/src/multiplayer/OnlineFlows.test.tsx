@@ -221,3 +221,50 @@ describe('playing online', () => {
     expect(await screen.findByText(/ein Bot hat deinen Platz übernommen/)).toBeInTheDocument()
   })
 })
+
+describe('card flights online', () => {
+  const seats = [
+    { name: 'Alex', isBot: false },
+    { name: 'Kim', isBot: false },
+  ]
+  const playingSnapshot = (game: GameState, gameVersion: number) =>
+    lobbySnapshot({
+      phase: 'playing',
+      gameVersion,
+      game: redactForViewer(game, 0),
+      turnDeadline: Date.now() + 60_000,
+    })
+
+  async function openTable() {
+    render(
+      <App
+        accountService={await signedInService()}
+        serverUrl={SERVER}
+        inviteCode="K7M2QX"
+        createSocket={createSocket}
+      />,
+    )
+    return connectAndWelcome()
+  }
+
+  const isLocked = () => document.querySelector('fieldset.game__controls')?.hasAttribute('disabled')
+
+  it('deals with flights when the round starts at the table', async () => {
+    const socket = await openTable()
+    act(() => socket.receive({ type: 'table', table: lobbySnapshot() }))
+    act(() =>
+      socket.receive({ type: 'table', table: playingSnapshot(createRoundForSeats(seats, 3), 1) }),
+    )
+    expect(document.querySelectorAll('.flying-card').length).toBeGreaterThan(0)
+    expect(isLocked()).toBe(true)
+  })
+
+  it('shows the current state right away after a reload in the middle of a round', async () => {
+    const socket = await openTable()
+    act(() =>
+      socket.receive({ type: 'table', table: playingSnapshot(createRoundForSeats(seats, 3), 4) }),
+    )
+    expect(document.querySelector('.flying-card')).toBeNull()
+    expect(isLocked()).toBe(false)
+  })
+})

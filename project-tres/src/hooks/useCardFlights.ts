@@ -44,14 +44,23 @@ export interface CardFlights {
   /** Face-down cards still flying to this seat; its card count shows them only after landing. */
   countIncoming: (seatIndex: number) => number
   onLanded: (flightId: string) => void
+  /** The shown state once all its cards have landed; null while cards are flying. */
+  settledState: GameState | null
+}
+
+export interface CardFlightOptions {
+  /** false: the first state is shown as it is, e.g. after reloading in the middle of a round. */
+  animateInitial?: boolean
 }
 
 interface ActiveFlights {
+  /** The game state these flights replay; null before the first state was seen. */
+  state: GameState | null
   flights: PositionedFlight[]
   totalMs: number
 }
 
-const NO_ACTIVE: ActiveFlights = { flights: [], totalMs: 0 }
+const NO_ACTIVE: ActiveFlights = { state: null, flights: [], totalMs: 0 }
 const NONE_LANDED: ReadonlySet<string> = new Set()
 
 function measureBox(element: Element, root: DOMRect): AnchorBox {
@@ -106,13 +115,17 @@ function positionAllFlights(
     .filter((flight): flight is PositionedFlight => flight !== null)
 }
 
-function toActiveFlights(flights: PositionedFlight[]): ActiveFlights {
-  if (flights.length === 0) return NO_ACTIVE
-  return { flights, totalMs: calculateTotalFlightTimeMs(flights) }
+function toActiveFlights(state: GameState, flights: PositionedFlight[]): ActiveFlights {
+  return { state, flights, totalMs: calculateTotalFlightTimeMs(flights) }
 }
 
 /** Plans and measures the flights of every new game state, right after it was rendered. */
-function usePlannedFlights(state: GameState, viewer: number, pacing: Pacing) {
+function usePlannedFlights(
+  state: GameState,
+  viewer: number,
+  pacing: Pacing,
+  animateInitial: boolean,
+) {
   const rootRef = useRef<HTMLDivElement>(null)
   const previousRef = useRef<GameState | null>(null)
   const lastHandRef = useRef(new Map<string, AnchorBox>())
@@ -121,16 +134,14 @@ function usePlannedFlights(state: GameState, viewer: number, pacing: Pacing) {
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root || previousRef.current === state) return
-    const planned = planFlights(previousRef.current, state, viewer, pacing)
+    const skip = previousRef.current === null && !animateInitial
+    const planned = skip ? [] : planFlights(previousRef.current, state, viewer, pacing)
     previousRef.current = state
     generationRef.current += 1
-    setActive(
-      toActiveFlights(
-        positionAllFlights(planned, root, lastHandRef.current, generationRef.current),
-      ),
-    )
+    const flights = positionAllFlights(planned, root, lastHandRef.current, generationRef.current)
+    setActive(toActiveFlights(state, flights))
     lastHandRef.current = measureHandCards(root)
-  }, [state, viewer, pacing])
+  }, [state, viewer, pacing, animateInitial])
   return { rootRef, active, setActive }
 }
 
@@ -152,10 +163,12 @@ function buildCardFlights(
   const inFlight = new Set(airborne.flatMap((flight) => (flight.card ? [flight.card.id] : [])))
   const isIncomingTo = (seatIndex: number) => (flight: Flight) =>
     flight.to.kind === 'seat' && flight.to.seat === seatIndex
+  const busy = active.flights.length > 0
   return {
     ...base,
     flights: airborne,
-    busy: active.flights.length > 0,
+    busy,
+    settledState: busy ? null : active.state,
     isInFlight: (cardId) => inFlight.has(cardId),
     countIncoming: (seatIndex) => airborne.filter(isIncomingTo(seatIndex)).length,
   }
@@ -166,12 +179,18 @@ function buildCardFlights(
  * the cards start and land, and reports `busy` until the last card has landed.
  * The game state itself is never delayed or changed.
  */
-export function useCardFlights(state: GameState, viewer: number, pacing: Pacing): CardFlights {
+export function useCardFlights(
+  state: GameState,
+  viewer: number,
+  pacing: Pacing,
+  { animateInitial = true }: CardFlightOptions = {},
+): CardFlights {
   // Flights always run, also with "reduce motion" in the OS: they show what happens (ADR 0012).
-  const { rootRef, active, setActive } = usePlannedFlights(state, viewer, pacing)
+  const planned = usePlannedFlights(state, viewer, pacing, animateInitial)
+  const { rootRef, active, setActive } = planned
   const [landedFlightIds, setLandedFlightIds] = useState(NONE_LANDED)
   const finish = useCallback(() => {
-    setActive(NO_ACTIVE)
+    setActive((current) => ({ ...current, flights: [], totalMs: 0 }))
     setLandedFlightIds(NONE_LANDED)
   }, [setActive])
   useFlightTimer(active, finish)
