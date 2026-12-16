@@ -1,0 +1,27 @@
+.flight-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 60rem;
+}
+
+.flying-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  transform-origin: center;
+  transform-style: preserve-3d;
+  will-change: transform;
+
+  &__face {
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+
+    &--back {
+      transform: rotateY(180deg);
+    }
+  }
+}

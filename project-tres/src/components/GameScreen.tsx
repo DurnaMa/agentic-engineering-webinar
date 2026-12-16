@@ -4,6 +4,8 @@ import { gameReducer } from '../game/reducer'
 import { createRound, HUMAN_INDEX } from '../game/setup'
 import type { GameState } from '../game/types'
 import { useBotTurns } from '../hooks/useBotTurns'
+import { useCardFlights } from '../hooks/useCardFlights'
+import { DEFAULT_PACING, type Pacing } from '../pacing/pacing'
 import { DIFFICULTY_LABELS, type Settings } from '../ui/settings'
 import { createSeed } from '../ui/seed'
 import { describeWinner } from '../ui/texts'
@@ -17,6 +19,8 @@ interface GameScreenProps {
   onExit: () => void
   /** Optional fixed start state, e.g. for tests; a fresh random round otherwise. */
   initialState?: GameState
+  /** Flight timing; tests can switch flights off. */
+  pacing?: Pacing
 }
 
 /** Local game in the browser: the human on seat 0 against bots. */
@@ -26,6 +30,7 @@ export function GameScreen({
   onSettingsChange,
   onExit,
   initialState,
+  pacing = DEFAULT_PACING,
 }: GameScreenProps) {
   const [state, dispatchState] = useReducer(
     gameReducer,
@@ -34,7 +39,8 @@ export function GameScreen({
   )
   const [rulesOpen, setRulesOpen] = useState(false)
   const recording = useRoundRecording(state, settings.difficulty)
-  useBotTurns(state, dispatchState, rulesOpen, settings.difficulty)
+  const flights = useCardFlights(state, HUMAN_INDEX, pacing)
+  useBotTurns(state, dispatchState, rulesOpen || flights.busy, settings.difficulty)
 
   /** Every action of the human goes through here, so an abandoned round can count as lost. */
   const act = (action: TableAction) => {
@@ -61,6 +67,7 @@ export function GameScreen({
       exitLabel="Zum Startbildschirm"
       onExit={exit}
       onRulesOpenChange={setRulesOpen}
+      flights={flights}
       roundOverDialog={
         <Modal open={state.phase === 'round-over'} title={describeWinner(state)}>
           <p>Noch eine Runde mit {botCount === 1 ? 'einem Bot' : `${botCount} Bots`}?</p>

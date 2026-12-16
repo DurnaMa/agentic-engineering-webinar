@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { AccountButton } from '../account/AccountButton'
 import { isCardPlayable, isPlayersTurn } from '../game/rules'
 import type { Card, Color, GameAction, GameState } from '../game/types'
+import type { CardFlights } from '../hooks/useCardFlights'
 import { useGameSounds } from '../hooks/useGameSounds'
 import type { Settings } from '../ui/settings'
 import { describeEvent, describeTurn } from '../ui/texts'
 import { ActionBar } from './ActionBar'
 import { OpponentList, PlayerHand, TableCenter } from './Board'
 import { ColorPickerDialog } from './ColorPickerDialog'
+import { FlightLayer } from './FlightLayer'
 import { RulesDialog } from './RulesDialog'
 import { SoundToggle } from './SoundToggle'
 
@@ -39,8 +41,10 @@ interface GameTableProps {
   /** Extra line under the status, e.g. the turn timer. */
   statusExtra?: ReactNode
   onRulesOpenChange?: (open: boolean) => void
-  /** Round-over dialog, owned by the container (local or online). */
+  /** Round-over dialog, owned by the container (local or online); shown once all cards landed. */
   roundOverDialog: ReactNode
+  /** Card flights of this table; without them the table changes instantly. */
+  flights?: CardFlights
 }
 
 /** The game table UI, shared by the local game against bots and the online table. */
@@ -56,12 +60,15 @@ export function GameTable({
   statusExtra,
   onRulesOpenChange,
   roundOverDialog,
+  flights,
 }: GameTableProps) {
   const [rulesOpen, setRulesOpen] = useState(false)
   const [wildCardId, setWildCardId] = useState<string | null>(null)
   useGameSounds(state, settings.soundEnabled, viewerIndex)
 
-  const myTurn = isPlayersTurn(state, viewerIndex)
+  const locked = flights?.busy ?? false
+  // While cards are flying, nothing can be clicked; the turn starts once everything has landed.
+  const myTurn = isPlayersTurn(state, viewerIndex) && !locked
   const playerAreaRef = useRef<HTMLElement>(null)
   useFocusOnTurnStart(myTurn, playerAreaRef)
   const isPlayable = useCallback(
@@ -89,7 +96,7 @@ export function GameTable({
   }
 
   return (
-    <div className="game">
+    <div className="game" ref={flights?.rootRef}>
       <header className="game__header">
         <div className="game__brand">
           <h1 className="game__title">tres</h1>
@@ -110,8 +117,12 @@ export function GameTable({
         </div>
       </header>
 
-      <OpponentList state={state} viewerIndex={viewerIndex} />
-      <TableCenter state={state} />
+      <OpponentList
+        state={state}
+        viewerIndex={viewerIndex}
+        incomingCount={flights?.incomingCount}
+      />
+      <TableCenter state={state} isInFlight={flights?.isInFlight} />
 
       <p className="game__status" aria-live="polite">
         <span className="game__event">{describeEvent(state, viewerIndex)}</span>{' '}
@@ -124,20 +135,24 @@ export function GameTable({
         className={`game__player ${myTurn ? 'game__player--active' : ''}`}
         aria-label="Deine Karten"
       >
-        <ActionBar
-          state={state}
-          viewerIndex={viewerIndex}
-          onDraw={() => onAction({ type: 'DRAW_CARD', playerIndex: viewerIndex })}
-          onKeep={() => onAction({ type: 'KEEP_CARD', playerIndex: viewerIndex })}
-          onTakePenalty={() => onAction({ type: 'TAKE_PENALTY', playerIndex: viewerIndex })}
-          onCallTres={() => onAction({ type: 'CALL_TRES', playerIndex: viewerIndex })}
-        />
-        <PlayerHand
-          hand={state.players[viewerIndex].hand}
-          drawnCardId={state.drawnCardId}
-          isPlayable={isPlayable}
-          onPlay={playCard}
-        />
+        <fieldset className="game__controls" disabled={locked}>
+          <legend className="visually-hidden">Deine Aktionen</legend>
+          <ActionBar
+            state={state}
+            viewerIndex={viewerIndex}
+            onDraw={() => onAction({ type: 'DRAW_CARD', playerIndex: viewerIndex })}
+            onKeep={() => onAction({ type: 'KEEP_CARD', playerIndex: viewerIndex })}
+            onTakePenalty={() => onAction({ type: 'TAKE_PENALTY', playerIndex: viewerIndex })}
+            onCallTres={() => onAction({ type: 'CALL_TRES', playerIndex: viewerIndex })}
+          />
+          <PlayerHand
+            hand={state.players[viewerIndex].hand}
+            drawnCardId={state.drawnCardId}
+            isPlayable={isPlayable}
+            onPlay={playCard}
+            isInFlight={flights?.isInFlight}
+          />
+        </fieldset>
       </section>
 
       <ColorPickerDialog
@@ -146,7 +161,8 @@ export function GameTable({
         onCancel={() => setWildCardId(null)}
       />
       <RulesDialog open={rulesOpen} onClose={() => toggleRules(false)} />
-      {roundOverDialog}
+      {!locked && roundOverDialog}
+      {flights && <FlightLayer flights={flights.flights} onLanded={flights.onLanded} />}
     </div>
   )
 }
