@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { card, filler, makeState } from '../game/testUtils'
-import { MAX_BOT_THINK_MS as BOT_TURN_DELAY_MS } from '../pacing/botThinkTime'
+import { CHOICE_THINK_MS } from '../pacing/botThinkTime'
 import { DEFAULT_PACING, NO_FLIGHTS } from '../pacing/pacing'
 import { DEFAULT_SETTINGS } from '../ui/settings'
 import { GameScreen } from './GameScreen'
@@ -22,6 +22,9 @@ const renderGame = (state = makeState([[], filler(3), filler(3)]), pacing = NO_F
 
 const topCardLabel = () =>
   screen.getByRole('img', { name: /Oberste Karte/ }).getAttribute('aria-label')
+
+/** Longest a bot may think; waiting this long guarantees its move. */
+const BOT_TURN_DELAY_MS = CHOICE_THINK_MS.max
 
 afterEach(() => vi.useRealTimers())
 

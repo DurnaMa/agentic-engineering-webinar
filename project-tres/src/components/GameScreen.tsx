@@ -23,6 +23,29 @@ interface GameScreenProps {
   pacing?: Pacing
 }
 
+interface RoundOverModalProps {
+  state: GameState
+  botCount: number
+  onExit: () => void
+  onNewRound: () => void
+}
+
+function RoundOverModal({ state, botCount, onExit, onNewRound }: RoundOverModalProps) {
+  return (
+    <Modal open={state.phase === 'round-over'} title={describeWinner(state)}>
+      <p>Noch eine Runde mit {botCount === 1 ? 'einem Bot' : `${botCount} Bots`}?</p>
+      <div className="modal__actions">
+        <button type="button" className="button button--ghost" onClick={onExit}>
+          Zum Startbildschirm
+        </button>
+        <button type="button" className="button button--primary" onClick={onNewRound} autoFocus>
+          Neue Runde
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 /** Local game in the browser: the human on seat 0 against bots. */
 export function GameScreen({
   botCount,
@@ -69,17 +92,7 @@ export function GameScreen({
       onRulesOpenChange={setRulesOpen}
       flights={flights}
       roundOverDialog={
-        <Modal open={state.phase === 'round-over'} title={describeWinner(state)}>
-          <p>Noch eine Runde mit {botCount === 1 ? 'einem Bot' : `${botCount} Bots`}?</p>
-          <div className="modal__actions">
-            <button type="button" className="button button--ghost" onClick={exit}>
-              Zum Startbildschirm
-            </button>
-            <button type="button" className="button button--primary" onClick={newRound} autoFocus>
-              Neue Runde
-            </button>
-          </div>
-        </Modal>
+        <RoundOverModal state={state} botCount={botCount} onExit={exit} onNewRound={newRound} />
       }
     />
   )

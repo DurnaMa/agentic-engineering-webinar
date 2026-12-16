@@ -9,7 +9,18 @@ import {
   type RefObject,
 } from 'react'
 import type { GameState } from '../game/types'
-import { planFlights, totalFlightTimeMs, type Flight, type FlightAnchor } from '../pacing/flights'
+import {
+  anchorSelector,
+  HAND_CARD_SELECTOR,
+  HAND_SELECTOR,
+  readHandCardId,
+} from '../pacing/flightAnchors'
+import {
+  calculateTotalFlightTimeMs,
+  planFlights,
+  type Flight,
+  type FlightAnchor,
+} from '../pacing/flights'
 import { NO_FLIGHTS, type Pacing } from '../pacing/pacing'
 
 /** Centre and height of an anchor, relative to the table root (stays valid when the page scrolls). */
@@ -32,7 +43,7 @@ export interface CardFlights {
   /** Card still in the air: its place in the hand or on the discard pile stays empty. */
   isInFlight: (cardId: string) => boolean
   /** Face-down cards still flying to this seat; its card count shows them only after landing. */
-  incomingCount: (seat: number) => number
+  countIncoming: (seatIndex: number) => number
   onLanded: (flightId: string) => void
 }
 
@@ -42,47 +53,113 @@ interface ActiveFlights {
 }
 
 const NO_ACTIVE: ActiveFlights = { flights: [], totalMs: 0 }
+const NONE_LANDED: ReadonlySet<string> = new Set()
 
-function selectorFor(anchor: FlightAnchor): string {
-  if (anchor.kind === 'hand-card') return `[data-card-id="${CSS.escape(anchor.cardId)}"]`
-  if (anchor.kind === 'seat') return `[data-flight-seat="${anchor.seat}"]`
-  return `[data-flight-anchor="${anchor.kind}"]`
-}
-
-function boxOf(element: Element, root: DOMRect): AnchorBox {
+function measureBox(element: Element, root: DOMRect): AnchorBox {
   const rect = element.getBoundingClientRect()
-  return {
-    x: rect.left + rect.width / 2 - root.left,
-    y: rect.top + rect.height / 2 - root.top,
-    height: rect.height,
-  }
+  const x = rect.left + rect.width / 2 - root.left
+  return { x, y: rect.top + rect.height / 2 - root.top, height: rect.height }
 }
 
 /** Where an anchor is now; a hand card that is gone falls back to the whole hand. */
-function measure(root: HTMLElement, anchor: FlightAnchor): AnchorBox {
-  const element =
-    root.querySelector(selectorFor(anchor)) ?? root.querySelector('[data-flight-anchor="hand"]')
-  return element ? boxOf(element, root.getBoundingClientRect()) : { x: 0, y: 0, height: 0 }
+function measureAnchor(root: HTMLElement, anchor: FlightAnchor): AnchorBox | null {
+  const element = root.querySelector(anchorSelector(anchor)) ?? root.querySelector(HAND_SELECTOR)
+  return element ? measureBox(element, root.getBoundingClientRect()) : null
 }
 
-function measureHand(root: HTMLElement): Map<string, AnchorBox> {
+function measureHandCards(root: HTMLElement): Map<string, AnchorBox> {
   const rootRect = root.getBoundingClientRect()
   const boxes = new Map<string, AnchorBox>()
-  root.querySelectorAll<HTMLElement>('[data-card-id]').forEach((element) => {
-    boxes.set(element.dataset.cardId!, boxOf(element, rootRect))
+  root.querySelectorAll<HTMLElement>(HAND_CARD_SELECTOR).forEach((element) => {
+    const cardId = readHandCardId(element)
+    if (cardId) boxes.set(cardId, measureBox(element, rootRect))
   })
   return boxes
 }
 
-/** Played hand cards have already left the DOM, so their start comes from the last render. */
-function position(
+/**
+ * Played hand cards have already left the DOM, so their start comes from the last render.
+ * A flight without a measurable start or end is dropped instead of flying from a corner.
+ */
+function positionFlight(
   flight: Flight,
   root: HTMLElement,
   lastHand: Map<string, AnchorBox>,
-): PositionedFlight {
+): PositionedFlight | null {
   const { from } = flight
-  const fromBox = (from.kind === 'hand-card' && lastHand.get(from.cardId)) || measure(root, from)
-  return { ...flight, fromBox, toBox: measure(root, flight.to) }
+  const fromBox =
+    (from.kind === 'hand-card' && lastHand.get(from.cardId)) || measureAnchor(root, from)
+  const toBox = measureAnchor(root, flight.to)
+  return fromBox && toBox ? { ...flight, fromBox, toBox } : null
+}
+
+/** Positions all flights; ids get the generation so every transition mounts fresh flights. */
+function positionAllFlights(
+  planned: Flight[],
+  root: HTMLElement,
+  lastHand: Map<string, AnchorBox>,
+  generation: number,
+): PositionedFlight[] {
+  return planned
+    .map((flight) =>
+      positionFlight({ ...flight, id: `${generation}-${flight.id}` }, root, lastHand),
+    )
+    .filter((flight): flight is PositionedFlight => flight !== null)
+}
+
+function toActiveFlights(flights: PositionedFlight[]): ActiveFlights {
+  if (flights.length === 0) return NO_ACTIVE
+  return { flights, totalMs: calculateTotalFlightTimeMs(flights) }
+}
+
+/** Plans and measures the flights of every new game state, right after it was rendered. */
+function usePlannedFlights(state: GameState, viewer: number, pacing: Pacing) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const previousRef = useRef<GameState | null>(null)
+  const lastHandRef = useRef(new Map<string, AnchorBox>())
+  const generationRef = useRef(0)
+  const [active, setActive] = useState<ActiveFlights>(NO_ACTIVE)
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root || previousRef.current === state) return
+    const planned = planFlights(previousRef.current, state, viewer, pacing)
+    previousRef.current = state
+    generationRef.current += 1
+    setActive(
+      toActiveFlights(
+        positionAllFlights(planned, root, lastHandRef.current, generationRef.current),
+      ),
+    )
+    lastHandRef.current = measureHandCards(root)
+  }, [state, viewer, pacing])
+  return { rootRef, active, setActive }
+}
+
+/** Ends the flights once the last card has landed, whatever the animation library reports. */
+function useFlightTimer(active: ActiveFlights, finish: () => void) {
+  useEffect(() => {
+    if (active.flights.length === 0) return
+    const timer = window.setTimeout(finish, active.totalMs)
+    return () => window.clearTimeout(timer)
+  }, [active, finish])
+}
+
+function buildCardFlights(
+  active: ActiveFlights,
+  landedFlightIds: ReadonlySet<string>,
+  base: Pick<CardFlights, 'rootRef' | 'onLanded'>,
+): CardFlights {
+  const airborne = active.flights.filter((flight) => !landedFlightIds.has(flight.id))
+  const inFlight = new Set(airborne.flatMap((flight) => (flight.card ? [flight.card.id] : [])))
+  const isIncomingTo = (seatIndex: number) => (flight: Flight) =>
+    flight.to.kind === 'seat' && flight.to.seat === seatIndex
+  return {
+    ...base,
+    flights: airborne,
+    busy: active.flights.length > 0,
+    isInFlight: (cardId) => inFlight.has(cardId),
+    countIncoming: (seatIndex) => airborne.filter(isIncomingTo(seatIndex)).length,
+  }
 }
 
 /**
@@ -91,51 +168,19 @@ function position(
  * The game state itself is never delayed or changed.
  */
 export function useCardFlights(state: GameState, viewer: number, pacing: Pacing): CardFlights {
-  const rootRef = useRef<HTMLDivElement>(null)
-  const previousRef = useRef<GameState | null>(null)
-  const lastHandRef = useRef(new Map<string, AnchorBox>())
-  /** Makes flight ids unique across transitions, so every flight mounts fresh. */
-  const generationRef = useRef(0)
-  const [active, setActive] = useState<ActiveFlights>(NO_ACTIVE)
-  const [landed, setLanded] = useState<ReadonlySet<string>>(new Set())
   const effectivePacing = useReducedMotion() ? NO_FLIGHTS : pacing
-
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    if (!root || previousRef.current === state) return
-    const planned = planFlights(previousRef.current, state, viewer, effectivePacing)
-    previousRef.current = state
-    generationRef.current += 1
-    const flights = planned.map((flight) => ({
-      ...position(flight, root, lastHandRef.current),
-      id: `${generationRef.current}-${flight.id}`,
-    }))
-    lastHandRef.current = measureHand(root)
-    setLanded(new Set())
-    setActive(flights.length > 0 ? { flights, totalMs: totalFlightTimeMs(flights) } : NO_ACTIVE)
-  }, [state, viewer, effectivePacing])
-
-  useEffect(() => {
-    if (active.flights.length === 0) return
-    const timer = window.setTimeout(() => setActive(NO_ACTIVE), active.totalMs)
-    return () => window.clearTimeout(timer)
-  }, [active])
-
+  const { rootRef, active, setActive } = usePlannedFlights(state, viewer, effectivePacing)
+  const [landedFlightIds, setLandedFlightIds] = useState(NONE_LANDED)
+  const finish = useCallback(() => {
+    setActive(NO_ACTIVE)
+    setLandedFlightIds(NONE_LANDED)
+  }, [setActive])
+  useFlightTimer(active, finish)
   const onLanded = useCallback((flightId: string) => {
-    setLanded((before) => new Set(before).add(flightId))
+    setLandedFlightIds((previousIds) => new Set(previousIds).add(flightId))
   }, [])
-
-  return useMemo(() => {
-    const airborne = active.flights.filter((flight) => !landed.has(flight.id))
-    const inFlight = new Set(airborne.flatMap((flight) => (flight.card ? [flight.card.id] : [])))
-    return {
-      rootRef,
-      flights: airborne,
-      busy: active.flights.length > 0,
-      isInFlight: (cardId: string) => inFlight.has(cardId),
-      incomingCount: (seat: number) =>
-        airborne.filter((flight) => flight.to.kind === 'seat' && flight.to.seat === seat).length,
-      onLanded,
-    }
-  }, [active, landed, onLanded])
+  return useMemo(
+    () => buildCardFlights(active, landedFlightIds, { rootRef, onLanded }),
+    [active, landedFlightIds, rootRef, onLanded],
+  )
 }

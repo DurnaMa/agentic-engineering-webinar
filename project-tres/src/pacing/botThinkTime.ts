@@ -4,7 +4,6 @@ import type { BotView, RandomSource } from '../game/bot'
 export const CHOICE_THINK_MS = { min: 2000, max: 4000 } as const
 /** Thinking time when the bot has no choice (it must draw, keep or take the penalty). */
 export const FORCED_THINK_MS = { min: 1000, max: 2000 } as const
-export const MAX_BOT_THINK_MS = CHOICE_THINK_MS.max
 
 /** Share of the choice range that comes from chance; the rest grows with the number of options. */
 const RANDOM_SHARE = 0.75

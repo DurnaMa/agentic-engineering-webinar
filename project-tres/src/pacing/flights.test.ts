@@ -3,7 +3,7 @@ import { gameReducer } from '../game/reducer'
 import { createRound } from '../game/setup'
 import { card, filler, makeState } from '../game/testUtils'
 import type { GameState } from '../game/types'
-import { planFlights, totalFlightTimeMs } from './flights'
+import { planFlights, calculateTotalFlightTimeMs } from './flights'
 import { DEFAULT_PACING, NO_FLIGHTS } from './pacing'
 
 const VIEWER = 0
@@ -90,7 +90,7 @@ describe('planFlights', () => {
       ['hand-card', drawStaggerMs],
       ['discard', drawStaggerMs + flightMs],
     ])
-    expect(totalFlightTimeMs(flights)).toBe(drawStaggerMs + 2 * flightMs)
+    expect(calculateTotalFlightTimeMs(flights)).toBe(drawStaggerMs + 2 * flightMs)
   })
 
   it('deals seven rounds, one card per seat, into the viewer’s hand in deal order', () => {
