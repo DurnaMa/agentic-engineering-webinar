@@ -36,11 +36,27 @@
   --touch-target: 44px;
   --duration-fast: 150ms;
   --duration-medium: 280ms;
+  // Slow "it's your turn" pulse; stays on with reduced motion so the turn is always visible.
+  --duration-turn-pulse: 2s;
+  --glow-turn-soft: rgb(255 209 102 / 25%);
+  --glow-turn-strong: rgb(255 209 102 / 70%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
     --duration-medium: 0ms;
+  }
+}
+
+// Soft glow around whatever belongs to the player whose turn it is.
+@keyframes turn-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0.15rem var(--glow-turn-soft));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 0.6rem var(--glow-turn-strong));
   }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { AccountButton } from '../account/AccountButton'
-import { isCardPlayable, isPlayersTurn } from '../game/rules'
+import { canDraw, isCardPlayable, isPlayersTurn } from '../game/rules'
 import type { Card, Color, GameAction, GameState } from '../game/types'
 import type { CardFlights } from '../hooks/useCardFlights'
 import { useGameSounds } from '../hooks/useGameSounds'
@@ -169,7 +169,11 @@ export function GameTable(props: GameTableProps) {
         viewerIndex={viewerIndex}
         countIncoming={flights?.countIncoming}
       />
-      <TableCenter state={state} isInFlight={flights?.isInFlight} />
+      <TableCenter
+        state={state}
+        isInFlight={flights?.isInFlight}
+        drawHighlighted={!flights?.busy && canDraw(state, viewerIndex)}
+      />
       <p className="game__status" aria-live="polite">
         <span className="game__event">{describeEvent(state, viewerIndex)}</span>{' '}
         <strong>{describeTurn(state, viewerIndex)}</strong>

@@ -8,6 +8,7 @@
 - Bots überlegen wie Menschen: 2–4 Sekunden, wenn sie eine Wahl haben, 1–2 Sekunden, wenn sie ziehen müssen
 - Solange Karten fliegen, ist nichts anklickbar; das Rundenende erscheint erst, wenn die letzte Karte gelandet ist
 - Die Kartenflüge laufen immer, ohne dass man im Betriebssystem etwas einstellen muss
+- Besser sichtbar, wer dran ist: Bist du dran, heben sich deine passenden Karten an und leuchten sanft; der Ziehstapel leuchtet, wenn du ziehen musst; beim Bot, der gerade überlegt, pulsieren die Kartenrücken
 - Hinweis: Im Mehrspieler-Modus ändert sich noch nichts, das folgt mit Epic 4b
 
 ## [2026-12-16] E-Mails im tres-Design

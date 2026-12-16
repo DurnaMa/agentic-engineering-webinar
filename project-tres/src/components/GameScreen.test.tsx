@@ -204,3 +204,13 @@ describe('card flights', () => {
     expect(screen.getByRole('heading', { name: 'Du hast gewonnen!' })).toBeInTheDocument()
   })
 })
+
+describe('whose turn it is', () => {
+  it('lets the draw pile glow only when you have to draw', () => {
+    const { container, unmount } = renderGame(makeState([[card('blue', 'number', 2)], filler(3)]))
+    expect(container.querySelector('.table__draw--highlighted')).toBeInTheDocument()
+    unmount()
+    const fitting = renderGame(makeState([[card('red', 'number', 2)], filler(3)]))
+    expect(fitting.container.querySelector('.table__draw--highlighted')).not.toBeInTheDocument()
+  })
+})

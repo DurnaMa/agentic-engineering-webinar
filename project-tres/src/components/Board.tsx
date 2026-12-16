@@ -84,10 +84,13 @@ function findVisibleTop(state: GameState, isInFlight: (cardId: string) => boolea
   return state.discardPile.findLast((card) => !isInFlight(card.id)) ?? topCard(state)
 }
 
-function DrawPile({ state }: { state: GameState }) {
+function DrawPile({ state, highlighted }: { state: GameState; highlighted: boolean }) {
   return (
     <div className="table__pile">
-      <span className="table__draw" {...tableAnchorAttributes('draw-pile')}>
+      <span
+        className={`table__draw ${highlighted ? 'table__draw--highlighted' : ''}`}
+        {...tableAnchorAttributes('draw-pile')}
+      >
         <CardBack />
       </span>
       <span className="table__caption">Stapel: {cardCountLabel(state.drawPile.length)}</span>
@@ -96,7 +99,7 @@ function DrawPile({ state }: { state: GameState }) {
 }
 
 /** Shows the landed top card; the label already names the real top card for screen readers. */
-function DiscardPile({ state, isInFlight }: Required<TableCenterProps>) {
+function DiscardPile({ state, isInFlight }: Required<Omit<TableCenterProps, 'drawHighlighted'>>) {
   const shownTop = findVisibleTop(state, isInFlight)
   return (
     <div className="table__pile">
@@ -134,12 +137,18 @@ interface TableCenterProps {
   state: GameState
   /** Cards still in the air are not shown on the pile yet. */
   isInFlight?: (cardId: string) => boolean
+  /** The viewer has to draw: the pile glows. */
+  drawHighlighted?: boolean
 }
 
-export function TableCenter({ state, isInFlight = NONE_IN_FLIGHT }: TableCenterProps) {
+export function TableCenter({
+  state,
+  isInFlight = NONE_IN_FLIGHT,
+  drawHighlighted = false,
+}: TableCenterProps) {
   return (
     <section className="table" aria-label="Spieltisch">
-      <DrawPile state={state} />
+      <DrawPile state={state} highlighted={drawHighlighted} />
       <DiscardPile state={state} isInFlight={isInFlight} />
       <TableMeta state={state} />
     </section>

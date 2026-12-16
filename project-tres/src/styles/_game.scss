@@ -78,6 +78,17 @@
 
     &--active {
       border-color: var(--color-accent);
+
+      // Fitting cards rise a little and glow, so it is obvious what can be played.
+      .hand-card:not(:disabled) {
+        transform: translateY(-0.25rem);
+        animation: turn-pulse var(--duration-turn-pulse) ease-in-out infinite;
+
+        &:hover,
+        &:focus-visible {
+          transform: translateY(-0.5rem);
+        }
+      }
     }
   }
 }
