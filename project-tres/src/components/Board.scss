@@ -1,4 +1,7 @@
+@use '../styles/mixins';
+
 .opponents {
+  grid-area: opponents;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -14,6 +17,15 @@
   gap: var(--space-1);
   min-width: 9rem;
   padding: var(--space-2) var(--space-3);
+
+  // Up to three opponents share one row, even on narrow phones.
+  @include mixins.compact-screen {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 9rem;
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.875rem;
+  }
   border: 2px solid transparent;
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -37,7 +49,11 @@
   }
 
   &__name {
+    max-width: 100%;
+    overflow: hidden;
     font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__backs {
@@ -46,22 +62,32 @@
 
     > * + * {
       margin-left: -0.75rem;
+
+      @include mixins.compact-screen {
+        margin-left: -0.95rem;
+      }
     }
   }
 
   &__count {
-    font-size: 0.875rem;
+    font-size: 0.875em;
     color: var(--color-text-muted);
   }
 }
 
 .table {
+  grid-area: table;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-6);
   padding: var(--space-6) var(--space-4);
+
+  @include mixins.compact-screen {
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2);
+  }
   border-radius: var(--radius-lg);
   background: radial-gradient(circle at center, #1f3a3c, #16242a);
 
@@ -90,8 +116,8 @@
   &__discard-slot {
     display: inline-grid;
     place-items: center;
-    min-width: 6rem;
-    min-height: 9rem;
+    min-width: calc(var(--card-width) * var(--card-scale-large));
+    min-height: calc(var(--card-height) * var(--card-scale-large));
   }
 
   &__discard {
@@ -103,6 +129,13 @@
     display: grid;
     gap: var(--space-2);
     justify-items: center;
+
+    // On narrow phones the direction sits below both piles instead of beside them.
+    @include mixins.compact-screen {
+      flex-basis: 100%;
+      grid-auto-flow: column;
+      justify-content: center;
+    }
   }
 
   &__direction {
@@ -121,6 +154,11 @@
 
 .color-badge {
   padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+
+  @include mixins.compact-screen {
+    font-size: 0.875rem;
+  }
   border: 2px solid var(--color-card-rim);
   border-radius: var(--radius-pill);
   font-weight: 700;
@@ -138,25 +176,47 @@
   }
 }
 
+// The hand never scrolls: cards overlap as far as needed (at least a strip of each stays
+// visible). On narrow phones a big hand is split evenly into two rows that overlap (Epic 5).
 .hand {
+  --hand-row-gaps: var(--hand-gaps, 1);
+  // Visible part of a card that has a neighbour to its right.
+  --hand-slot-width: clamp(
+    var(--hand-card-min-visible),
+    (100% - var(--card-width)) / var(--hand-row-gaps),
+    var(--card-width) + var(--space-2)
+  );
+  // Part of each later row that covers the row above it; the value in the middle stays visible.
+  --hand-row-overlap: calc(var(--card-height) * 0.4);
+
+  @include mixins.narrow-portrait {
+    --hand-row-gaps: var(--hand-narrow-gaps, 1);
+  }
+
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-2);
+  min-width: 0;
   margin: 0;
-  padding: var(--space-3) var(--space-1) var(--space-1);
+  // The bottom padding gives back the room the overlapping rows take away.
+  padding: var(--space-3) 0 calc(var(--space-1) + var(--hand-row-overlap));
   list-style: none;
-
-  @media (max-width: 40rem) {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-  }
 
   &__slot {
     position: relative;
-    scroll-snap-align: start;
+    width: var(--hand-slot-width);
+    margin-bottom: calc(var(--hand-row-overlap) * -1);
+
+    &:last-child {
+      width: var(--card-width);
+    }
+
+    // The card under the finger or keyboard comes to the front.
+    &:hover,
+    &:focus-within {
+      z-index: 1;
+    }
 
     &--incoming {
       visibility: hidden;

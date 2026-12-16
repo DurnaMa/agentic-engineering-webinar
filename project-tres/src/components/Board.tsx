@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { topCard } from '../game/rules'
 import { HUMAN_INDEX } from '../game/setup'
 import { COLORS, type Card, type GameState } from '../game/types'
@@ -200,10 +201,29 @@ function HandSlot({ card, incoming, drawnCardId, isPlayable, onPlay }: HandSlotP
   )
 }
 
+/** On narrow phones a hand with more cards than this is split evenly into two rows. */
+const MAX_CARDS_PER_NARROW_ROW = 8
+
+/** Gaps between the cards of one row, so the stylesheet can squeeze them together. */
+function countGaps(cardsInRow: number): number {
+  return Math.max(1, cardsInRow - 1)
+}
+
+/** Lets the stylesheet fit the hand without scrolling (Epic 5). */
+function handSizeStyle(cardCount: number): CSSProperties {
+  const cardsPerNarrowRow =
+    cardCount > MAX_CARDS_PER_NARROW_ROW ? Math.ceil(cardCount / 2) : cardCount
+  return {
+    '--hand-gaps': countGaps(cardCount),
+    '--hand-narrow-gaps': countGaps(cardsPerNarrowRow),
+  } as CSSProperties
+}
+
 export function PlayerHand({ hand, isInFlight = NONE_IN_FLIGHT, ...slotProps }: PlayerHandProps) {
   return (
     <ul
       className="hand"
+      style={handSizeStyle(hand.length)}
       aria-label={`Deine Hand: ${cardCountLabel(hand.length)}`}
       {...tableAnchorAttributes('hand')}
     >

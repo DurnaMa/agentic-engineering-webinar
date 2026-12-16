@@ -177,6 +177,7 @@ function OnlineGame({
       {...{ settings, onSettingsChange, onExit, flights }}
       brandInfo={`Tisch ${table.code}`}
       exitLabel="Tisch verlassen"
+      exitIcon="🚪"
       statusExtra={
         <OnlineGameStatus table={table} shown={shown} clockOffsetMs={clockOffsetMs}>
           {statusExtra}
