@@ -3,7 +3,7 @@ import { gameReducer } from '../game/reducer'
 import { createRound } from '../game/setup'
 import { card, filler, makeState } from '../game/testUtils'
 import type { GameState } from '../game/types'
-import { planFlights, calculateTotalFlightTimeMs } from './flights'
+import { calculateTotalFlightTimeMs, calculateTransitionDurationMs, planFlights } from './flights'
 import { DEFAULT_PACING, NO_FLIGHTS } from './pacing'
 
 const VIEWER = 0
@@ -107,5 +107,18 @@ describe('planFlights', () => {
     expect(planFlights(null, round, VIEWER, NO_FLIGHTS)).toEqual([])
     expect(plan(round, round)).toEqual([])
     expect(plan(null, makeState([filler(2), filler(2)], { events: [] }))).toEqual([])
+  })
+})
+
+describe('calculateTransitionDurationMs', () => {
+  it('matches the planned flights of any viewer', () => {
+    const round = createRound(3, 11)
+    expect(calculateTransitionDurationMs(round)).toBe(calculateTotalFlightTimeMs(plan(null, round)))
+    expect(calculateTransitionDurationMs(round)).toBe(27 * dealStaggerMs + flightMs)
+  })
+
+  it('is 0 without flights or without moving cards', () => {
+    expect(calculateTransitionDurationMs(createRound(1, 3), NO_FLIGHTS)).toBe(0)
+    expect(calculateTransitionDurationMs(makeState([filler(2), filler(2)], { events: [] }))).toBe(0)
   })
 })

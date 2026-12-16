@@ -1,4 +1,6 @@
 import {
+  type Dispatch,
+  type SetStateAction,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -44,14 +46,23 @@ export interface CardFlights {
   /** Face-down cards still flying to this seat; its card count shows them only after landing. */
   countIncoming: (seatIndex: number) => number
   onLanded: (flightId: string) => void
+  /** The shown state once all its cards have landed; null while cards are flying. */
+  settledState: GameState | null
+}
+
+export interface CardFlightOptions {
+  /** false: the first state is shown as it is, e.g. after reloading in the middle of a round. */
+  animateInitial?: boolean
 }
 
 interface ActiveFlights {
+  /** The game state these flights replay; null before the first state was seen. */
+  state: GameState | null
   flights: PositionedFlight[]
   totalMs: number
 }
 
-const NO_ACTIVE: ActiveFlights = { flights: [], totalMs: 0 }
+const NO_ACTIVE: ActiveFlights = { state: null, flights: [], totalMs: 0 }
 const NONE_LANDED: ReadonlySet<string> = new Set()
 
 function measureBox(element: Element, root: DOMRect): AnchorBox {
@@ -106,13 +117,27 @@ function positionAllFlights(
     .filter((flight): flight is PositionedFlight => flight !== null)
 }
 
-function toActiveFlights(flights: PositionedFlight[]): ActiveFlights {
-  if (flights.length === 0) return NO_ACTIVE
-  return { flights, totalMs: calculateTotalFlightTimeMs(flights) }
+function toActiveFlights(state: GameState, flights: PositionedFlight[]): ActiveFlights {
+  return { state, flights, totalMs: calculateTotalFlightTimeMs(flights) }
+}
+
+interface PlanInput {
+  previous: GameState | null
+  state: GameState
+  viewer: number
+  pacing: Pacing
+  animateInitial: boolean
+}
+
+/** Flights for the step from `previous` to `state`; none for a first state that should not move. */
+function planTransition({ previous, state, viewer, pacing, animateInitial }: PlanInput): Flight[] {
+  if (previous === null && !animateInitial) return []
+  return planFlights(previous, state, viewer, pacing)
 }
 
 /** Plans and measures the flights of every new game state, right after it was rendered. */
-function usePlannedFlights(state: GameState, viewer: number, pacing: Pacing) {
+function usePlannedFlights(input: Omit<PlanInput, 'previous'>) {
+  const { state, viewer, pacing, animateInitial } = input
   const rootRef = useRef<HTMLDivElement>(null)
   const previousRef = useRef<GameState | null>(null)
   const lastHandRef = useRef(new Map<string, AnchorBox>())
@@ -121,17 +146,41 @@ function usePlannedFlights(state: GameState, viewer: number, pacing: Pacing) {
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root || previousRef.current === state) return
-    const planned = planFlights(previousRef.current, state, viewer, pacing)
+    const planned = planTransition({
+      previous: previousRef.current,
+      state,
+      viewer,
+      pacing,
+      animateInitial,
+    })
     previousRef.current = state
     generationRef.current += 1
     setActive(
       toActiveFlights(
+        state,
         positionAllFlights(planned, root, lastHandRef.current, generationRef.current),
       ),
     )
     lastHandRef.current = measureHandCards(root)
-  }, [state, viewer, pacing])
+  }, [state, viewer, pacing, animateInitial])
   return { rootRef, active, setActive }
+}
+
+/** Tracks which flights have landed and ends all flights once the last card is down. */
+function useFlightLifecycle(
+  active: ActiveFlights,
+  setActive: Dispatch<SetStateAction<ActiveFlights>>,
+) {
+  const [landedFlightIds, setLandedFlightIds] = useState(NONE_LANDED)
+  const finish = useCallback(() => {
+    setActive((current) => ({ ...current, flights: [], totalMs: 0 }))
+    setLandedFlightIds(NONE_LANDED)
+  }, [setActive])
+  useFlightTimer(active, finish)
+  const onLanded = useCallback((flightId: string) => {
+    setLandedFlightIds((previousIds) => new Set(previousIds).add(flightId))
+  }, [])
+  return { landedFlightIds, onLanded }
 }
 
 /** Ends the flights once the last card has landed, whatever the animation library reports. */
@@ -152,10 +201,12 @@ function buildCardFlights(
   const inFlight = new Set(airborne.flatMap((flight) => (flight.card ? [flight.card.id] : [])))
   const isIncomingTo = (seatIndex: number) => (flight: Flight) =>
     flight.to.kind === 'seat' && flight.to.seat === seatIndex
+  const busy = active.flights.length > 0
   return {
     ...base,
     flights: airborne,
-    busy: active.flights.length > 0,
+    busy,
+    settledState: busy ? null : active.state,
     isInFlight: (cardId) => inFlight.has(cardId),
     countIncoming: (seatIndex) => airborne.filter(isIncomingTo(seatIndex)).length,
   }
@@ -166,18 +217,20 @@ function buildCardFlights(
  * the cards start and land, and reports `busy` until the last card has landed.
  * The game state itself is never delayed or changed.
  */
-export function useCardFlights(state: GameState, viewer: number, pacing: Pacing): CardFlights {
+export function useCardFlights(
+  state: GameState,
+  viewer: number,
+  pacing: Pacing,
+  { animateInitial = true }: CardFlightOptions = {},
+): CardFlights {
   // Flights always run, also with "reduce motion" in the OS: they show what happens (ADR 0012).
-  const { rootRef, active, setActive } = usePlannedFlights(state, viewer, pacing)
-  const [landedFlightIds, setLandedFlightIds] = useState(NONE_LANDED)
-  const finish = useCallback(() => {
-    setActive(NO_ACTIVE)
-    setLandedFlightIds(NONE_LANDED)
-  }, [setActive])
-  useFlightTimer(active, finish)
-  const onLanded = useCallback((flightId: string) => {
-    setLandedFlightIds((previousIds) => new Set(previousIds).add(flightId))
-  }, [])
+  const { rootRef, active, setActive } = usePlannedFlights({
+    state,
+    viewer,
+    pacing,
+    animateInitial,
+  })
+  const { landedFlightIds, onLanded } = useFlightLifecycle(active, setActive)
   return useMemo(
     () => buildCardFlights(active, landedFlightIds, { rootRef, onLanded }),
     [active, landedFlightIds, rootRef, onLanded],

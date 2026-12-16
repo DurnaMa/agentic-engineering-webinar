@@ -1,5 +1,14 @@
 # Changelog – tres
 
+## [2026-12-16] Epic 4b – Sichtbare Kartenbewegungen im Mehrspieler-Modus
+
+- Auch am Mehrspieler-Tisch fliegen die Karten sichtbar: Legen, Ziehen, Strafen und Austeilen
+- Züge der anderen werden nacheinander gezeigt, nichts springt mehr
+- Bots am Tisch überlegen wie Menschen (1–4 Sekunden), genau wie beim Spiel gegen Bots
+- Deine 60 Sekunden Zugzeit laufen erst, wenn alle Karten gelandet sind
+- Nach dem Neuladen siehst du sofort den aktuellen Stand, ohne dass alte Züge nachgespielt werden
+- Hinweis: Damit das Tempo stimmt, muss der Spielserver neu eingespielt werden (siehe `deploy/HETZNER.md`)
+
 ## [2026-12-16] Epic 4a – Sichtbare Kartenbewegungen (Spiel gegen Bots)
 
 - Karten fliegen sichtbar über den Tisch: deine Karte auf den Ablagestapel, Bot-Karten offen vom Platz des Bots

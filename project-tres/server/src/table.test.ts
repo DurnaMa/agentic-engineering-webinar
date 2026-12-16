@@ -6,7 +6,9 @@ import {
   type ServerMessage,
 } from '../../src/multiplayer/protocol'
 import { Lobby } from './lobby'
-import { BOT_TURN_DELAY_MS, TABLE_IDLE_TIMEOUT_MS } from './table'
+import { calculateTransitionDurationMs } from '../../src/pacing/flights'
+import { CHOICE_THINK_MS, FORCED_THINK_MS } from '../../src/pacing/botThinkTime'
+import { TABLE_IDLE_TIMEOUT_MS } from './table'
 
 const KIM = { userId: 'u-kim', displayName: 'Kim' }
 const ALEX = { userId: 'u-alex', displayName: 'Alex' }
@@ -133,12 +135,41 @@ describe('playing at a table', () => {
     expect(lastTable(ALEX.userId)!.gameVersion).toBe(before)
   })
 
-  it('moves automatically when the turn time runs out', () => {
+  it('starts the turn time only after the dealt cards have landed', () => {
     const { lastTable } = startedTable()
     const view = lastTable(KIM.userId)!
-    expect(view.turnDeadline).toBe(view.serverTime + TURN_TIME_MS)
+    const dealMs = calculateTransitionDurationMs(view.game!)
+    expect(dealMs).toBeGreaterThan(0)
+    expect(view.turnDeadline).toBe(view.serverTime + dealMs + TURN_TIME_MS)
     vi.advanceTimersByTime(TURN_TIME_MS)
+    expect(lastTable(KIM.userId)!.game!.currentPlayerIndex).toBe(0)
+    vi.advanceTimersByTime(dealMs)
     expect(lastTable(KIM.userId)!.game!.currentPlayerIndex).toBe(1)
+  })
+
+  it('adds no flight time when only a seat changes', () => {
+    const { lobby, lastTable } = startedTable()
+    vi.advanceTimersByTime(5_000)
+    lobby.handle(ALEX, { type: 'leave-table' })
+    const view = lastTable(KIM.userId)!
+    expect(view.turnDeadline).toBe(view.serverTime + TURN_TIME_MS)
+  })
+
+  it('lets bots think 1 to 4 seconds after the cards have landed', () => {
+    const { lobby, lastTable } = setup()
+    lobby.handle(KIM, { type: 'create-table', difficulty: 'medium' })
+    lobby.handle(KIM, { type: 'add-bot' })
+    lobby.handle(KIM, { type: 'start-round' })
+    // Kim lets her time run out until it is the bot's turn.
+    for (let step = 0; step < 20 && lastTable(KIM.userId)!.game!.currentPlayerIndex !== 1; step++) {
+      vi.advanceTimersByTime(lastTable(KIM.userId)!.turnDeadline! - Date.now())
+    }
+    const botTurn = lastTable(KIM.userId)!
+    expect(botTurn.game!.currentPlayerIndex).toBe(1)
+    vi.advanceTimersByTime(calculateTransitionDurationMs(botTurn.game!) + FORCED_THINK_MS.min - 1)
+    expect(lastTable(KIM.userId)!.gameVersion).toBe(botTurn.gameVersion)
+    vi.advanceTimersByTime(CHOICE_THINK_MS.max)
+    expect(lastTable(KIM.userId)!.gameVersion).toBeGreaterThan(botTurn.gameVersion)
   })
 
   it('gives a disconnected player 60 seconds, then a bot takes over and it counts as a loss', () => {
@@ -164,7 +195,7 @@ describe('playing at a table', () => {
     lobby.handle(KIM, { type: 'start-round' })
     // Kim never acts: every own turn runs out, bots play in between, until someone wins.
     for (let step = 0; step < 2000 && lastTable(KIM.userId)!.phase === 'playing'; step++) {
-      vi.advanceTimersByTime(Math.max(BOT_TURN_DELAY_MS, 1))
+      vi.advanceTimersByTime(1000)
       if (lastTable(KIM.userId)!.game!.currentPlayerIndex === 0)
         vi.advanceTimersByTime(TURN_TIME_MS)
     }

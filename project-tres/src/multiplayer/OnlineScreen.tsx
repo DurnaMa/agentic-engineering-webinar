@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAccount } from '../account/AccountContext'
 import { GameTable, type TableAction } from '../components/GameTable'
 import { Modal } from '../components/Modal'
+import type { GameState } from '../game/types'
+import { useCardFlights, type CardFlights } from '../hooks/useCardFlights'
+import { useQueuedState } from '../hooks/useQueuedState'
+import { DEFAULT_PACING } from '../pacing/pacing'
 import type { Settings } from '../ui/settings'
 import { describeWinner } from '../ui/texts'
 import type { SocketFactory } from './client'
@@ -9,7 +13,7 @@ import { activeTable } from './config'
 import { LobbyView } from './LobbyView'
 import type { ClientMessage, SeatAction, TableSnapshot } from './protocol'
 import { LEAVE_TEXTS, SERVER_ERROR_TEXTS } from './texts'
-import { TurnTimer } from './TurnTimer'
+import { TurnTimer, YOU_LABEL } from './TurnTimer'
 import { useMultiplayer, type TableIntent } from './useMultiplayer'
 import './multiplayer.scss'
 
@@ -102,22 +106,132 @@ function LeaveConfirm({
   )
 }
 
-/** A multiplayer table: connection state, waiting room and the shared game table. */
-export function OnlineScreen({
-  serverUrl,
-  intent,
-  settings,
-  onSettingsChange,
-  onExit,
-  createSocket,
-}: OnlineScreenProps) {
-  const account = useAccount()
-  const getToken = account?.service.getAccessToken.bind(account.service) ?? noToken
-  const [tokenSource] = useState(() => getToken)
-  const mp = useMultiplayer(serverUrl, tokenSource, intent, createSocket)
-  const [confirmLeave, setConfirmLeave] = useState(false)
-  const { table, leftReason, error } = mp
+function describeCurrentPlayer(game: GameState, mySeat: number): string {
+  return game.currentPlayerIndex === mySeat ? YOU_LABEL : game.players[game.currentPlayerIndex].name
+}
 
+/**
+ * Shows server updates one after another as card flights: the next state waits until every card
+ * of the shown one has landed, and the table stays locked meanwhile (Epic 4b, ADR 0013).
+ */
+function useQueuedFlights(game: GameState, mySeat: number, animateInitial: boolean) {
+  const [settledState, setSettledState] = useState<GameState | null>(null)
+  const queuedGame = useQueuedState(game, settledState)
+  const flights = useCardFlights(queuedGame.shown, mySeat, DEFAULT_PACING, { animateInitial })
+  // Feeds back when the shown state has settled, so the queue can show the next one.
+  if (flights.settledState !== settledState) setSettledState(flights.settledState)
+  const lockedFlights: CardFlights = { ...flights, busy: flights.busy || queuedGame.pending }
+  return { shown: queuedGame.shown, flights: lockedFlights }
+}
+
+interface OnlineGameStatusProps {
+  table: TableSnapshot
+  shown: GameState
+  clockOffsetMs: number
+  children: ReactNode
+}
+
+function OnlineGameStatus({ table, shown, clockOffsetMs, children }: OnlineGameStatusProps) {
+  return (
+    <>
+      {children}
+      {table.phase === 'playing' && (
+        <TurnTimer
+          deadline={table.turnDeadline}
+          clockOffsetMs={clockOffsetMs}
+          who={describeCurrentPlayer(shown, table.mySeat)}
+        />
+      )}
+    </>
+  )
+}
+
+interface OnlineGameProps {
+  table: TableSnapshot
+  game: GameState
+  animateInitial: boolean
+  send: (message: ClientMessage) => void
+  settings: Settings
+  onSettingsChange: (settings: Settings) => void
+  onExit: () => void
+  onLeave: () => void
+  statusExtra: ReactNode
+  clockOffsetMs: number
+}
+
+function OnlineGame({
+  table,
+  game,
+  animateInitial,
+  send,
+  onLeave,
+  ...tableProps
+}: OnlineGameProps) {
+  const { settings, onSettingsChange, onExit, statusExtra, clockOffsetMs } = tableProps
+  const { shown, flights } = useQueuedFlights(game, table.mySeat, animateInitial)
+  return (
+    <GameTable
+      state={shown}
+      viewerIndex={table.mySeat}
+      onAction={(action) => send({ type: 'action', action: toSeatAction(action) })}
+      {...{ settings, onSettingsChange, onExit, flights }}
+      brandInfo={`Tisch ${table.code}`}
+      exitLabel="Tisch verlassen"
+      statusExtra={
+        <OnlineGameStatus table={table} shown={shown} clockOffsetMs={clockOffsetMs}>
+          {statusExtra}
+        </OnlineGameStatus>
+      }
+      roundOverDialog={<RoundOverDialog table={table} send={send} onLeave={onLeave} />}
+    />
+  )
+}
+
+function ConnectingView({
+  reconnecting,
+  onCancel,
+}: {
+  reconnecting: boolean
+  onCancel: () => void
+}) {
+  return (
+    <main className="lobby">
+      <p className="lobby__waiting" role="status">
+        {reconnecting ? 'Verbindung wird wiederhergestellt …' : 'Verbinde mit dem Spielserver …'}
+      </p>
+      <button type="button" className="button button--ghost" onClick={onCancel}>
+        Abbrechen
+      </button>
+    </main>
+  )
+}
+
+function ConnectionBanner({
+  reconnecting,
+  errorText,
+}: {
+  reconnecting: boolean
+  errorText: string | null
+}) {
+  return (
+    <>
+      {reconnecting && (
+        <p className="online-hint online-hint--warn" role="status">
+          Verbindung unterbrochen – wird wiederhergestellt …
+        </p>
+      )}
+      {errorText && (
+        <p className="online-hint online-hint--warn" role="alert">
+          {errorText}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** Remembers the table and leaves the screen when the seat ended or could not be taken. */
+function useTableExit(mp: ReturnType<typeof useMultiplayer>, onExit: OnlineScreenProps['onExit']) {
+  const { table, leftReason, error } = mp
   useEffect(() => {
     if (table) activeTable.set(table.code)
   }, [table])
@@ -133,43 +247,46 @@ export function OnlineScreen({
       onExit(SERVER_ERROR_TEXTS[error])
     }
   }, [error, table, onExit])
+}
 
+/**
+ * Whether this visit has seen the waiting room. Only then is the deal animated; after a reload in
+ * the middle of a round the current state shows right away.
+ */
+function useSawLobby(table: TableSnapshot | null): boolean {
+  const [sawLobby, setSawLobby] = useState(false)
+  if (table?.phase === 'lobby' && !sawLobby) setSawLobby(true)
+  return sawLobby
+}
+
+/** A multiplayer table: connection state, waiting room and the shared game table. */
+export function OnlineScreen({
+  serverUrl,
+  intent,
+  onExit,
+  createSocket,
+  ...rest
+}: OnlineScreenProps) {
+  const account = useAccount()
+  const getToken = account?.service.getAccessToken.bind(account.service) ?? noToken
+  const [tokenSource] = useState(() => getToken)
+  const mp = useMultiplayer(serverUrl, tokenSource, intent, createSocket)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const sawLobby = useSawLobby(mp.table)
+  useTableExit(mp, onExit)
   const leave = () => {
     setConfirmLeave(false)
     mp.leave()
   }
-
-  if (!table) {
-    return (
-      <main className="lobby">
-        <p className="lobby__waiting" role="status">
-          {mp.status === 'reconnecting'
-            ? 'Verbindung wird wiederhergestellt …'
-            : 'Verbinde mit dem Spielserver …'}
-        </p>
-        <button type="button" className="button button--ghost" onClick={() => onExit()}>
-          Abbrechen
-        </button>
-      </main>
-    )
-  }
-
-  const errorText = error ? SERVER_ERROR_TEXTS[error] : null
+  const { table } = mp
+  const reconnecting = mp.status === 'reconnecting'
+  if (!table) return <ConnectingView reconnecting={reconnecting} onCancel={() => onExit()} />
   const banner = (
-    <>
-      {mp.status === 'reconnecting' && (
-        <p className="online-hint online-hint--warn" role="status">
-          Verbindung unterbrochen – wird wiederhergestellt …
-        </p>
-      )}
-      {errorText && (
-        <p className="online-hint online-hint--warn" role="alert">
-          {errorText}
-        </p>
-      )}
-    </>
+    <ConnectionBanner
+      reconnecting={reconnecting}
+      errorText={mp.error ? SERVER_ERROR_TEXTS[mp.error] : null}
+    />
   )
-
   if (table.phase === 'lobby' || !table.game) {
     return (
       <>
@@ -178,35 +295,23 @@ export function OnlineScreen({
       </>
     )
   }
-
-  const game = table.game
-  const current =
-    game.currentPlayerIndex === table.mySeat ? 'Du' : game.players[game.currentPlayerIndex].name
   return (
     <>
-      <GameTable
-        state={game}
-        viewerIndex={table.mySeat}
-        onAction={(action) => mp.send({ type: 'action', action: toSeatAction(action) })}
-        settings={settings}
-        onSettingsChange={onSettingsChange}
-        brandInfo={`Tisch ${table.code}`}
-        exitLabel="Tisch verlassen"
+      <OnlineGame
+        {...rest}
+        table={table}
+        game={table.game}
+        animateInitial={sawLobby}
+        send={mp.send}
         onExit={() => (table.phase === 'playing' ? setConfirmLeave(true) : leave())}
+        onLeave={leave}
         statusExtra={
           <>
             {banner}
             <DisconnectedPlayers table={table} />
-            {table.phase === 'playing' && (
-              <TurnTimer
-                deadline={table.turnDeadline}
-                clockOffsetMs={mp.clockOffsetMs}
-                who={current}
-              />
-            )}
           </>
         }
-        roundOverDialog={<RoundOverDialog table={table} send={mp.send} onLeave={leave} />}
+        clockOffsetMs={mp.clockOffsetMs}
       />
       <LeaveConfirm open={confirmLeave} onStay={() => setConfirmLeave(false)} onLeave={leave} />
     </>

@@ -1,6 +1,6 @@
 import { HAND_SIZE } from '../game/setup'
 import type { Card, GameEvent, GameState } from '../game/types'
-import type { Pacing } from './pacing'
+import { DEFAULT_PACING, type Pacing } from './pacing'
 
 /** A place on the table a card can fly from or to. */
 export type FlightAnchor =
@@ -149,4 +149,23 @@ export function planFlights(
 /** Time until the last card has landed; 0 without flights. */
 export function calculateTotalFlightTimeMs(flights: readonly Flight[]): number {
   return flights.reduce((end, flight) => Math.max(end, flight.delayMs + flight.durationMs), 0)
+}
+
+/** No seat sees card faces: only the number of cards and events counts for the timing. */
+const NEUTRAL_VIEWER = -1
+/** Which cards a viewer sees does not change how long the flights take. */
+const NO_VIEWER_CARDS: Card[] = []
+
+/**
+ * How long the flights of the last transition take, the same for every viewer.
+ * The game server uses it to start bot thinking time and turn timers only after the cards landed.
+ */
+export function calculateTransitionDurationMs(
+  next: GameState,
+  pacing: Pacing = DEFAULT_PACING,
+): number {
+  if (pacing.flightMs <= 0) return 0
+  const context: GroupContext = { next, viewer: NEUTRAL_VIEWER, pacing }
+  const groups = next.events.map((event) => createEventGroup(event, NO_VIEWER_CARDS, context))
+  return calculateTotalFlightTimeMs(scheduleGroups(groups, pacing))
 }
