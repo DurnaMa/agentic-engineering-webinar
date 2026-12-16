@@ -1,5 +1,9 @@
 # Changelog – tres
 
+## [2026-12-16] E-Mails im tres-Design
+
+- Deutsche Bestätigungs- und Passwort-Mail im tres-Look (Vorlagen zum Einfügen ins Supabase-Dashboard, Anleitung in `supabase/README.md`)
+
 ## [2026-12-15] Epic 3c-2 – Online stellen
 
 - Fertiges Setup, um tres mit HTTPS unter der eigenen Subdomain auf einem Hetzner-Server zu betreiben (Spiel und Mehrspieler-Server unter einer Adresse)
