@@ -11,6 +11,8 @@ import { canDraw, isPlayersTurn } from '../../src/game/rules'
 import { createDeck } from '../../src/game/deck'
 import { createRoundForSeats } from '../../src/game/setup'
 import type { GameAction, GameState } from '../../src/game/types'
+import { botThinkTimeMs } from '../../src/pacing/botThinkTime'
+import { calculateTransitionDurationMs } from '../../src/pacing/flights'
 import {
   MAX_SEATS,
   MIN_SEATS,
@@ -22,7 +24,6 @@ import {
   type TableSnapshot,
 } from '../../src/multiplayer/protocol'
 
-export const BOT_TURN_DELAY_MS = 1000
 export const TABLE_IDLE_TIMEOUT_MS = 30 * 60_000
 /** Safety net: auto moves per timeout, e.g. draw and then keep the drawn card. */
 const MAX_AUTO_STEPS = 3
@@ -333,12 +334,18 @@ export class Table {
     if (!game || game.phase !== 'playing') return
     const index = game.currentPlayerIndex
     const seat = this.seats[index]
-    if (seat.isBot || seat.replacedByBot) {
-      this.botTimer = this.deps.scheduler.setTimeout(() => this.botMove(index), BOT_TURN_DELAY_MS)
-      return
-    }
-    this.turnDeadline = this.deps.scheduler.now() + TURN_TIME_MS
-    this.turnTimer = this.deps.scheduler.setTimeout(() => this.turnExpired(index), TURN_TIME_MS)
+    // Browsers first show the card flights of the last move; time only counts after they landed.
+    const flightsMs = calculateTransitionDurationMs(game)
+    if (seat.isBot || seat.replacedByBot) return this.scheduleBotMove(game, index, flightsMs)
+    const turnMs = flightsMs + TURN_TIME_MS
+    this.turnDeadline = this.deps.scheduler.now() + turnMs
+    this.turnTimer = this.deps.scheduler.setTimeout(() => this.turnExpired(index), turnMs)
+  }
+
+  /** Bots think like people at the table (same timing as against bots in the browser). */
+  private scheduleBotMove(game: GameState, index: number, flightsMs: number): void {
+    const thinkMs = botThinkTimeMs(createBotView(game, index), this.deps.random)
+    this.botTimer = this.deps.scheduler.setTimeout(() => this.botMove(index), flightsMs + thinkMs)
   }
 
   private botMove(index: number): void {
