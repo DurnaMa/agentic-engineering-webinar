@@ -1,5 +1,16 @@
 # Changelog – tres
 
+## [2026-12-16] Epic 4a – Sichtbare Kartenbewegungen (Spiel gegen Bots)
+
+- Karten fliegen sichtbar über den Tisch: deine Karte auf den Ablagestapel, Bot-Karten offen vom Platz des Bots
+- Gezogene Karten und Strafkarten fliegen nacheinander vom Stapel; Karten für dich drehen sich bei der Ankunft um
+- Zu Rundenbeginn werden die Karten reihum ausgeteilt
+- Bots überlegen wie Menschen: 2–4 Sekunden, wenn sie eine Wahl haben, 1–2 Sekunden, wenn sie ziehen müssen
+- Solange Karten fliegen, ist nichts anklickbar; das Rundenende erscheint erst, wenn die letzte Karte gelandet ist
+- Die Kartenflüge laufen immer, ohne dass man im Betriebssystem etwas einstellen muss
+- Besser sichtbar, wer dran ist: Bist du dran, heben sich deine passenden Karten an und leuchten sanft; der Ziehstapel leuchtet, wenn du ziehen musst; beim Bot, der gerade überlegt, pulsieren die Kartenrücken
+- Hinweis: Im Mehrspieler-Modus ändert sich noch nichts, das folgt mit Epic 4b
+
 ## [2026-12-16] E-Mails im tres-Design
 
 - Deutsche Bestätigungs- und Passwort-Mail im tres-Look (Vorlagen zum Einfügen ins Supabase-Dashboard, Anleitung in `supabase/README.md`)

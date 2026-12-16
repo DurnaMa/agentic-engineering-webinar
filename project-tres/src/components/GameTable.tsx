@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { AccountButton } from '../account/AccountButton'
-import { isCardPlayable, isPlayersTurn } from '../game/rules'
+import { canDraw, isCardPlayable, isPlayersTurn } from '../game/rules'
 import type { Card, Color, GameAction, GameState } from '../game/types'
+import type { CardFlights } from '../hooks/useCardFlights'
 import { useGameSounds } from '../hooks/useGameSounds'
 import type { Settings } from '../ui/settings'
 import { describeEvent, describeTurn } from '../ui/texts'
 import { ActionBar } from './ActionBar'
 import { OpponentList, PlayerHand, TableCenter } from './Board'
 import { ColorPickerDialog } from './ColorPickerDialog'
+import { FlightLayer } from './FlightLayer'
 import { RulesDialog } from './RulesDialog'
 import { SoundToggle } from './SoundToggle'
 
@@ -39,40 +41,51 @@ interface GameTableProps {
   /** Extra line under the status, e.g. the turn timer. */
   statusExtra?: ReactNode
   onRulesOpenChange?: (open: boolean) => void
-  /** Round-over dialog, owned by the container (local or online). */
+  /** Round-over dialog, owned by the container (local or online); shown once all cards landed. */
   roundOverDialog: ReactNode
+  /** Card flights of this table; without them the table changes instantly. */
+  flights?: CardFlights
 }
 
-/** The game table UI, shared by the local game against bots and the online table. */
-export function GameTable({
-  state,
-  viewerIndex,
-  onAction,
+interface GameHeaderProps extends Pick<
+  GameTableProps,
+  'settings' | 'onSettingsChange' | 'brandInfo' | 'exitLabel' | 'onExit'
+> {
+  onOpenRules: () => void
+}
+
+function GameHeader({
   settings,
   onSettingsChange,
   brandInfo,
   exitLabel,
   onExit,
-  statusExtra,
-  onRulesOpenChange,
-  roundOverDialog,
-}: GameTableProps) {
-  const [rulesOpen, setRulesOpen] = useState(false)
-  const [wildCardId, setWildCardId] = useState<string | null>(null)
-  useGameSounds(state, settings.soundEnabled, viewerIndex)
-
-  const myTurn = isPlayersTurn(state, viewerIndex)
-  const playerAreaRef = useRef<HTMLElement>(null)
-  useFocusOnTurnStart(myTurn, playerAreaRef)
-  const isPlayable = useCallback(
-    (card: Card) => myTurn && isCardPlayable(card, state),
-    [myTurn, state],
+  onOpenRules,
+}: GameHeaderProps) {
+  const toggleSound = () => onSettingsChange({ ...settings, soundEnabled: !settings.soundEnabled })
+  return (
+    <header className="game__header">
+      <div className="game__brand">
+        <h1 className="game__title">tres</h1>
+        <span className="game__difficulty">{brandInfo}</span>
+      </div>
+      <div className="game__header-actions">
+        <AccountButton />
+        <SoundToggle enabled={settings.soundEnabled} onToggle={toggleSound} />
+        <button type="button" className="button button--ghost" onClick={onOpenRules}>
+          Wie spielt man?
+        </button>
+        <button type="button" className="button button--ghost" onClick={onExit}>
+          {exitLabel}
+        </button>
+      </div>
+    </header>
   )
+}
 
-  const toggleRules = (open: boolean) => {
-    setRulesOpen(open)
-    onRulesOpenChange?.(open)
-  }
+/** Wild cards first ask for a colour; every other card is played right away. */
+function useWildCardPicker(viewerIndex: number, onAction: (action: TableAction) => void) {
+  const [wildCardId, setWildCardId] = useState<string | null>(null)
   const playCard = (card: Card) => {
     if (card.color === 'wild') return setWildCardId(card.id)
     onAction({ type: 'PLAY_CARD', playerIndex: viewerIndex, cardId: card.id })
@@ -87,66 +100,94 @@ export function GameTable({
       })
     setWildCardId(null)
   }
+  return { pickerOpen: wildCardId !== null, playCard, pickColor, cancel: () => setWildCardId(null) }
+}
 
+interface PlayerAreaProps {
+  state: GameState
+  viewerIndex: number
+  onAction: (action: TableAction) => void
+  onPlayCard: (card: Card) => void
+  flights?: CardFlights
+}
+
+/** The viewer's actions and hand; locked as a whole while cards are still flying. */
+function PlayerArea({ state, viewerIndex, onAction, onPlayCard, flights }: PlayerAreaProps) {
+  const isInputLocked = flights?.busy ?? false
+  const canActNow = isPlayersTurn(state, viewerIndex) && !isInputLocked
+  const areaRef = useRef<HTMLElement>(null)
+  useFocusOnTurnStart(canActNow, areaRef)
+  const isPlayable = useCallback(
+    (card: Card) => canActNow && isCardPlayable(card, state),
+    [canActNow, state],
+  )
+  const act = (type: 'DRAW_CARD' | 'KEEP_CARD' | 'TAKE_PENALTY' | 'CALL_TRES') => () =>
+    onAction({ type, playerIndex: viewerIndex })
   return (
-    <div className="game">
-      <header className="game__header">
-        <div className="game__brand">
-          <h1 className="game__title">tres</h1>
-          <span className="game__difficulty">{brandInfo}</span>
-        </div>
-        <div className="game__header-actions">
-          <AccountButton />
-          <SoundToggle
-            enabled={settings.soundEnabled}
-            onToggle={() => onSettingsChange({ ...settings, soundEnabled: !settings.soundEnabled })}
-          />
-          <button type="button" className="button button--ghost" onClick={() => toggleRules(true)}>
-            Wie spielt man?
-          </button>
-          <button type="button" className="button button--ghost" onClick={onExit}>
-            {exitLabel}
-          </button>
-        </div>
-      </header>
-
-      <OpponentList state={state} viewerIndex={viewerIndex} />
-      <TableCenter state={state} />
-
-      <p className="game__status" aria-live="polite">
-        <span className="game__event">{describeEvent(state, viewerIndex)}</span>{' '}
-        <strong>{describeTurn(state, viewerIndex)}</strong>
-      </p>
-      {statusExtra}
-
-      <section
-        ref={playerAreaRef}
-        className={`game__player ${myTurn ? 'game__player--active' : ''}`}
-        aria-label="Deine Karten"
-      >
+    <section
+      ref={areaRef}
+      className={`game__player ${canActNow ? 'game__player--active' : ''}`}
+      aria-label="Deine Karten"
+    >
+      <fieldset className="game__controls" disabled={isInputLocked}>
+        <legend className="visually-hidden">Deine Aktionen</legend>
         <ActionBar
           state={state}
           viewerIndex={viewerIndex}
-          onDraw={() => onAction({ type: 'DRAW_CARD', playerIndex: viewerIndex })}
-          onKeep={() => onAction({ type: 'KEEP_CARD', playerIndex: viewerIndex })}
-          onTakePenalty={() => onAction({ type: 'TAKE_PENALTY', playerIndex: viewerIndex })}
-          onCallTres={() => onAction({ type: 'CALL_TRES', playerIndex: viewerIndex })}
+          onDraw={act('DRAW_CARD')}
+          onKeep={act('KEEP_CARD')}
+          onTakePenalty={act('TAKE_PENALTY')}
+          onCallTres={act('CALL_TRES')}
         />
         <PlayerHand
           hand={state.players[viewerIndex].hand}
           drawnCardId={state.drawnCardId}
           isPlayable={isPlayable}
-          onPlay={playCard}
+          onPlay={onPlayCard}
+          isInFlight={flights?.isInFlight}
         />
-      </section>
+      </fieldset>
+    </section>
+  )
+}
 
+/** The game table UI, shared by the local game against bots and the online table. */
+export function GameTable(props: GameTableProps) {
+  const { state, viewerIndex, onAction, settings, statusExtra, onRulesOpenChange, flights } = props
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const picker = useWildCardPicker(viewerIndex, onAction)
+  useGameSounds(state, settings.soundEnabled, viewerIndex)
+  const toggleRules = (open: boolean) => {
+    setRulesOpen(open)
+    onRulesOpenChange?.(open)
+  }
+  return (
+    <div className="game" ref={flights?.rootRef}>
+      <GameHeader {...props} onOpenRules={() => toggleRules(true)} />
+      <OpponentList
+        state={state}
+        viewerIndex={viewerIndex}
+        countIncoming={flights?.countIncoming}
+      />
+      <TableCenter
+        state={state}
+        isInFlight={flights?.isInFlight}
+        drawHighlighted={!flights?.busy && canDraw(state, viewerIndex)}
+      />
+      <p className="game__status" aria-live="polite">
+        <span className="game__event">{describeEvent(state, viewerIndex)}</span>{' '}
+        <strong>{describeTurn(state, viewerIndex)}</strong>
+      </p>
+      {statusExtra}
+      <PlayerArea {...props} onPlayCard={picker.playCard} />
       <ColorPickerDialog
-        open={wildCardId !== null}
-        onPick={pickColor}
-        onCancel={() => setWildCardId(null)}
+        open={picker.pickerOpen}
+        onPick={picker.pickColor}
+        onCancel={picker.cancel}
       />
       <RulesDialog open={rulesOpen} onClose={() => toggleRules(false)} />
-      {roundOverDialog}
+      {!flights?.busy && props.roundOverDialog}
+      {flights && <FlightLayer flights={flights.flights} onLanded={flights.onLanded} />}
     </div>
   )
 }

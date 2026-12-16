@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { card, filler, makeState } from '../game/testUtils'
-import { BOT_TURN_DELAY_MS } from '../hooks/useBotTurns'
+import { CHOICE_THINK_MS } from '../pacing/botThinkTime'
+import { DEFAULT_PACING, NO_FLIGHTS } from '../pacing/pacing'
 import { DEFAULT_SETTINGS } from '../ui/settings'
 import { GameScreen } from './GameScreen'
 
-const renderGame = (state = makeState([[], filler(3), filler(3)])) =>
+const renderGame = (state = makeState([[], filler(3), filler(3)]), pacing = NO_FLIGHTS) =>
   render(
     <GameScreen
       botCount={state.players.length - 1}
@@ -15,11 +16,15 @@ const renderGame = (state = makeState([[], filler(3), filler(3)])) =>
       onSettingsChange={() => {}}
       onExit={() => {}}
       initialState={state}
+      pacing={pacing}
     />,
   )
 
 const topCardLabel = () =>
   screen.getByRole('img', { name: /Oberste Karte/ }).getAttribute('aria-label')
+
+/** Longest a bot may think; waiting this long guarantees its move. */
+const BOT_TURN_DELAY_MS = CHOICE_THINK_MS.max
 
 afterEach(() => vi.useRealTimers())
 
@@ -178,5 +183,34 @@ describe('settings on the start screen', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Spiel starten' }))
     expect(screen.getByText('Bots: Schwer')).toBeInTheDocument()
+  })
+})
+
+describe('card flights', () => {
+  it('locks the hand while the cards are dealt', async () => {
+    vi.useFakeTimers()
+    renderGame(makeState([[card('red', 'number', 7)], filler(3)]), DEFAULT_PACING)
+    expect(screen.getByRole('button', { name: 'Koralle 7, passt nicht' })).toBeDisabled()
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
+    expect(screen.getByRole('button', { name: 'Koralle 7' })).toBeEnabled()
+  })
+
+  it('announces the winner only after the last card has landed', async () => {
+    vi.useFakeTimers()
+    renderGame(makeState([[card('red', 'number', 9)], filler(3)], { events: [] }), DEFAULT_PACING)
+    act(() => screen.getByRole('button', { name: 'Koralle 9' }).click())
+    expect(screen.queryByRole('heading', { name: 'Du hast gewonnen!' })).not.toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(DEFAULT_PACING.flightMs))
+    expect(screen.getByRole('heading', { name: 'Du hast gewonnen!' })).toBeInTheDocument()
+  })
+})
+
+describe('whose turn it is', () => {
+  it('lets the draw pile glow only when you have to draw', () => {
+    const { container, unmount } = renderGame(makeState([[card('blue', 'number', 2)], filler(3)]))
+    expect(container.querySelector('.table__draw--highlighted')).toBeInTheDocument()
+    unmount()
+    const fitting = renderGame(makeState([[card('red', 'number', 2)], filler(3)]))
+    expect(fitting.container.querySelector('.table__draw--highlighted')).not.toBeInTheDocument()
   })
 })

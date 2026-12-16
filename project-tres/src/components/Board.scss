@@ -29,6 +29,11 @@
       color: var(--color-accent);
       font-weight: 700;
     }
+
+    // The bot that is thinking: its card backs glow softly.
+    .opponent__backs {
+      animation: turn-pulse var(--duration-turn-pulse) ease-in-out infinite;
+    }
   }
 
   &__name {
@@ -69,6 +74,24 @@
   &__caption {
     font-size: 0.875rem;
     color: var(--color-text-muted);
+  }
+
+  &__draw {
+    display: inline-flex;
+    border-radius: var(--radius-md);
+
+    // You have no fitting card: the pile glows to show where to go.
+    &--highlighted {
+      animation: turn-pulse var(--duration-turn-pulse) ease-in-out infinite;
+    }
+  }
+
+  // Keeps the landing spot in place even while the top card is still in the air.
+  &__discard-slot {
+    display: inline-grid;
+    place-items: center;
+    min-width: 6rem;
+    min-height: 9rem;
   }
 
   &__discard {
@@ -134,6 +157,10 @@
   &__slot {
     position: relative;
     scroll-snap-align: start;
+
+    &--incoming {
+      visibility: hidden;
+    }
   }
 }
 

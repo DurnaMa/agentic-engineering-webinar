@@ -3,6 +3,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { GameScreen } from '../components/GameScreen'
+import { NO_FLIGHTS } from '../pacing/pacing'
 import { card, filler, makeState } from '../game/testUtils'
 import type { GameState } from '../game/types'
 import { DEFAULT_SETTINGS } from '../ui/settings'
@@ -26,6 +27,7 @@ const renderGame = (service: MemoryAccountService, state: GameState, onExit = ()
         onSettingsChange={() => {}}
         onExit={onExit}
         initialState={state}
+        pacing={NO_FLIGHTS}
       />
     </AccountProvider>,
   )
