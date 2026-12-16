@@ -1,3 +1,5 @@
+@use 'mixins';
+
 // Design tokens as CSS custom properties, so components and future themes share one source.
 
 // Registered as a length so scripts read the resolved size in px (the card flights need it).
@@ -43,6 +45,8 @@
   --shadow-card: 0 2px 0 rgb(0 0 0 / 25%), 0 8px 20px rgb(0 0 0 / 30%);
   --focus-ring: 0 0 0 3px var(--color-bg), 0 0 0 6px var(--color-accent);
   --touch-target: 44px;
+  --font-size-sm: 0.875rem;
+  --font-size-xs: 0.75rem;
   --duration-fast: 150ms;
   --duration-medium: 280ms;
   // Slow "it's your turn" pulse; stays on with reduced motion so the turn is always visible.
@@ -54,15 +58,19 @@
   --card-height: clamp(3.5rem, 12dvh, 6rem);
   --card-width: calc(var(--card-height) * 2 / 3);
   --card-scale-large: 1.5;
+  --card-height-large: calc(var(--card-height) * var(--card-scale-large));
+  --card-width-large: calc(var(--card-width) * var(--card-scale-large));
   // Every hand card stays at least this wide when cards overlap, so it can still be tapped.
   --hand-card-min-visible: 1.5rem;
 }
 
 // Low landscape screens (phones held sideways): the table sits next to the opponents.
-@media (orientation: landscape) and (max-height: 32rem) {
-  :root {
+:root {
+  @include mixins.low-landscape {
     --card-height: clamp(3.5rem, 19dvh, 6rem);
     --card-scale-large: 1.35;
+    --card-height-large: calc(var(--card-height) * var(--card-scale-large));
+    --card-width-large: calc(var(--card-width) * var(--card-scale-large));
   }
 }
 

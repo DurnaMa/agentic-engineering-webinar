@@ -1,7 +1,7 @@
 .modal {
   width: min(32rem, calc(100vw - 2rem));
   // Long dialogs scroll inside, so they fit low screens held sideways too (Epic 5).
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100dvh - var(--space-8));
   overflow-y: auto;
   padding: 0;
   border: none;

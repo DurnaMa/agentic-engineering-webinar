@@ -3,11 +3,13 @@ import type { AnchorBox, PositionedFlight } from '../hooks/useCardFlights'
 import { CardBack, CardFace } from './CardView'
 import './FlightLayer.scss'
 
-/** Fallback height of a normal card in rem, where the `--card-height` token cannot be read. */
-const CARD_HEIGHT_REM = 6
+/**
+ * Height of a normal card where the `--card-height` token cannot be read (browsers without
+ * `@property`); matches its `initial-value` in `_tokens.scss`.
+ */
+const DEFAULT_CARD_HEIGHT_PX = 96
 /** Card width / height of a normal card. */
 const CARD_ASPECT = 4 / 6
-const DEFAULT_ROOT_FONT_SIZE_PX = 16
 const FACE_DOWN_ROTATION_DEG = 180
 const FACE_UP_ROTATION_DEG = 0
 /** The card turns over in the last part of its flight into the hand. */
@@ -24,8 +26,7 @@ function convertMsToSeconds(milliseconds: number): number {
 function readCardHeightPx(): number {
   const rootStyle = getComputedStyle(document.documentElement)
   const tokenPx = parseFloat(rootStyle.getPropertyValue('--card-height'))
-  if (tokenPx > 0) return tokenPx
-  return CARD_HEIGHT_REM * (parseFloat(rootStyle.fontSize) || DEFAULT_ROOT_FONT_SIZE_PX)
+  return tokenPx > 0 ? tokenPx : DEFAULT_CARD_HEIGHT_PX
 }
 
 /** Translate and scale so the normal-sized card sits centred on the anchor. */

@@ -154,9 +154,9 @@
   background: var(--color-surface);
   text-align: center;
 
-  @include mixins.compact-screen {
+  @include mixins.phone-screen {
     padding: var(--space-1) var(--space-3);
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
   }
 
   &__bar {

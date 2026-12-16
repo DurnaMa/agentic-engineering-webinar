@@ -1,5 +1,11 @@
 @use '../styles/mixins';
 
+// Card backs of an opponent overlap; on phones a little more, so three opponents fit a row.
+$opponent-backs-overlap: -0.75rem;
+$opponent-backs-overlap-phone: -0.95rem;
+// Share of a card that the next row of the hand covers; the value in the middle stays visible.
+$hand-row-overlap-ratio: 0.4;
+
 .opponents {
   grid-area: opponents;
   display: flex;
@@ -17,21 +23,21 @@
   gap: var(--space-1);
   min-width: 9rem;
   padding: var(--space-2) var(--space-3);
-
-  // Up to three opponents share one row, even on narrow phones.
-  @include mixins.compact-screen {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 9rem;
-    padding: var(--space-1) var(--space-2);
-    font-size: 0.875rem;
-  }
   border: 2px solid transparent;
   border-radius: var(--radius-md);
   background: var(--color-surface);
   transition:
     border-color var(--duration-medium) ease,
     transform var(--duration-medium) ease;
+
+  // Up to three opponents share one row, even on narrow phones.
+  @include mixins.phone-screen {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 9rem;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--font-size-sm);
+  }
 
   &--active {
     border-color: var(--color-accent);
@@ -61,15 +67,16 @@
     min-height: 2rem;
 
     > * + * {
-      margin-left: -0.75rem;
+      margin-left: $opponent-backs-overlap;
 
-      @include mixins.compact-screen {
-        margin-left: -0.95rem;
+      @include mixins.phone-screen {
+        margin-left: $opponent-backs-overlap-phone;
       }
     }
   }
 
   &__count {
+    // Relative, so it shrinks together with the compact opponent tile.
     font-size: 0.875em;
     color: var(--color-text-muted);
   }
@@ -83,13 +90,13 @@
   justify-content: center;
   gap: var(--space-6);
   padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at center, #1f3a3c, #16242a);
 
-  @include mixins.compact-screen {
+  @include mixins.phone-screen {
     gap: var(--space-2) var(--space-4);
     padding: var(--space-2);
   }
-  border-radius: var(--radius-lg);
-  background: radial-gradient(circle at center, #1f3a3c, #16242a);
 
   &__pile {
     display: grid;
@@ -116,8 +123,8 @@
   &__discard-slot {
     display: inline-grid;
     place-items: center;
-    min-width: calc(var(--card-width) * var(--card-scale-large));
-    min-height: calc(var(--card-height) * var(--card-scale-large));
+    min-width: var(--card-width-large);
+    min-height: var(--card-height-large);
   }
 
   &__discard {
@@ -131,7 +138,7 @@
     justify-items: center;
 
     // On narrow phones the direction sits below both piles instead of beside them.
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       flex-basis: 100%;
       grid-auto-flow: column;
       justify-content: center;
@@ -154,15 +161,15 @@
 
 .color-badge {
   padding: var(--space-1) var(--space-3);
-  white-space: nowrap;
-
-  @include mixins.compact-screen {
-    font-size: 0.875rem;
-  }
   border: 2px solid var(--color-card-rim);
   border-radius: var(--radius-pill);
   font-weight: 700;
   color: var(--color-card-rim);
+  white-space: nowrap;
+
+  @include mixins.phone-screen {
+    font-size: var(--font-size-sm);
+  }
 
   @each $color in red, green, blue {
     &--#{$color} {
@@ -179,15 +186,18 @@
 // The hand never scrolls: cards overlap as far as needed (at least a strip of each stays
 // visible). On narrow phones a big hand is split evenly into two rows that overlap (Epic 5).
 .hand {
+  // Gaps between the cards of one row (set from the number of cards, see Board.tsx).
   --hand-row-gaps: var(--hand-gaps, 1);
-  // Visible part of a card that has a neighbour to its right.
+  // Width left over once the last card of a row is fully shown (100% = width of the hand).
+  --hand-free-width: calc(100% - var(--card-width));
+  // Visible part of a card that has a neighbour to its right: the free width shared by the gaps,
+  // but never narrower than tappable and never wider than a card plus the normal gap.
   --hand-slot-width: clamp(
     var(--hand-card-min-visible),
-    (100% - var(--card-width)) / var(--hand-row-gaps),
+    var(--hand-free-width) / var(--hand-row-gaps),
     var(--card-width) + var(--space-2)
   );
-  // Part of each later row that covers the row above it; the value in the middle stays visible.
-  --hand-row-overlap: calc(var(--card-height) * 0.4);
+  --hand-row-overlap: calc(var(--card-height) * #{$hand-row-overlap-ratio});
 
   @include mixins.narrow-portrait {
     --hand-row-gaps: var(--hand-narrow-gaps, 1);

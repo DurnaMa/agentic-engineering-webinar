@@ -14,7 +14,7 @@
   margin: 0 auto;
   padding: var(--space-4);
 
-  @include mixins.compact-screen {
+  @include mixins.phone-screen {
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
   }
@@ -47,7 +47,7 @@
     justify-content: space-between;
     gap: var(--space-2);
 
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       flex-wrap: nowrap;
     }
   }
@@ -58,18 +58,18 @@
     gap: var(--space-3);
     min-width: 0;
 
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       gap: var(--space-2);
     }
   }
 
   &__difficulty {
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     color: var(--color-text-muted);
 
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       overflow: hidden;
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -82,7 +82,7 @@
     font-style: italic;
     letter-spacing: 0.04em;
 
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       font-size: 1.375rem;
     }
   }
@@ -92,29 +92,11 @@
     flex-wrap: wrap;
     gap: var(--space-2);
 
-    // Symbols that only stand in for a hidden name on small screens.
-    .button__icon--compact-only {
-      display: none;
-    }
-
-    // Only the symbols stay; the names remain for screen readers and as tooltips.
-    @include mixins.compact-screen {
+    // The buttons show only their symbols here (see .button--icon-on-phone).
+    @include mixins.phone-screen {
       flex-shrink: 0;
       flex-wrap: nowrap;
       gap: var(--space-1);
-
-      .button {
-        width: var(--touch-target);
-        padding: 0;
-      }
-
-      .button__label {
-        @include mixins.visually-hidden;
-      }
-
-      .button__icon--compact-only {
-        display: inline;
-      }
     }
   }
 
@@ -124,7 +106,7 @@
     gap: var(--space-2);
     align-content: start;
 
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       gap: var(--space-1);
     }
   }
@@ -137,10 +119,10 @@
     background: var(--color-surface);
     text-align: center;
 
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       min-height: 0;
       padding: var(--space-1) var(--space-3);
-      font-size: 0.875rem;
+      font-size: var(--font-size-sm);
     }
   }
 
@@ -161,7 +143,7 @@
     background: var(--color-surface);
     transition: border-color var(--duration-medium) ease;
 
-    @include mixins.compact-screen {
+    @include mixins.phone-screen {
       gap: var(--space-2);
       padding: var(--space-2);
     }

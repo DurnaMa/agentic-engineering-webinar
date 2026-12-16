@@ -1,3 +1,5 @@
+@use 'mixins';
+
 .button {
   min-height: var(--touch-target);
   padding: var(--space-2) var(--space-4);
@@ -62,6 +64,29 @@
     &:disabled {
       cursor: default;
       opacity: 1;
+    }
+  }
+
+  // On phones only the symbol stays; the name remains for screen readers and as tooltip.
+  &--icon-on-phone {
+    @include mixins.phone-screen {
+      width: var(--touch-target);
+      padding: 0;
+    }
+  }
+
+  &__label--hidden-on-phone {
+    @include mixins.phone-screen {
+      @include mixins.visually-hidden;
+    }
+  }
+
+  // A symbol that only stands in for the hidden name on phones.
+  &__icon--phone-only {
+    display: none;
+
+    @include mixins.phone-screen {
+      display: inline;
     }
   }
 

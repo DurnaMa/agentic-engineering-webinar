@@ -11,6 +11,7 @@ import { OpponentList, PlayerHand, TableCenter } from './Board'
 import { ColorPickerDialog } from './ColorPickerDialog'
 import { FlightLayer } from './FlightLayer'
 import { RulesDialog } from './RulesDialog'
+import { phoneIconClasses } from '../ui/phoneIconButton'
 import { SoundToggle } from './SoundToggle'
 
 const RULES_ICON = '❔'
@@ -65,14 +66,21 @@ interface HeaderButtonProps {
   onClick: () => void
 }
 
-/** Header button that turns into its symbol on small screens (Epic 5). */
+const HEADER_BUTTON_CLASSES = phoneIconClasses(true)
+
+/** Header button that turns into its symbol on phones; the symbol is shown only there (Epic 5). */
 function HeaderButton({ icon, label, onClick }: HeaderButtonProps) {
   return (
-    <button type="button" className="button button--ghost" title={label} onClick={onClick}>
-      <span className="button__icon button__icon--compact-only" aria-hidden="true">
+    <button
+      type="button"
+      className={`button button--ghost ${HEADER_BUTTON_CLASSES.button}`}
+      title={label}
+      onClick={onClick}
+    >
+      <span className="button__icon button__icon--phone-only" aria-hidden="true">
         {icon}
       </span>{' '}
-      <span className="button__label">{label}</span>
+      <span className={HEADER_BUTTON_CLASSES.label}>{label}</span>
     </button>
   )
 }
@@ -94,8 +102,8 @@ function GameHeader({
         <span className="game__difficulty">{brandInfo}</span>
       </div>
       <div className="game__header-actions">
-        <AccountButton />
-        <SoundToggle enabled={settings.soundEnabled} onToggle={toggleSound} />
+        <AccountButton iconOnlyOnPhones />
+        <SoundToggle enabled={settings.soundEnabled} onToggle={toggleSound} iconOnlyOnPhones />
         <HeaderButton icon={RULES_ICON} label="Wie spielt man?" onClick={onOpenRules} />
         <HeaderButton icon={exitIcon} label={exitLabel} onClick={onExit} />
       </div>

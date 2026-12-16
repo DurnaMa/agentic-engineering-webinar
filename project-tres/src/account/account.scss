@@ -119,81 +119,90 @@
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    text-align: right;
-  }
-
-  th:first-child {
-    text-align: left;
-  }
-
-  thead th {
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  tbody tr {
-    border-top: 1px solid var(--color-surface-raised);
-  }
-
-  tfoot tr {
-    border-top: 2px solid var(--color-text-muted);
-    font-weight: 700;
-  }
-
   // Narrow screens: every mode becomes a small card with its four values side by side.
   @media (max-width: 30rem) {
     display: grid;
     gap: var(--space-2);
+  }
 
-    thead {
+  &__head {
+    @media (max-width: 30rem) {
       @include mixins.visually-hidden;
     }
+  }
 
-    tbody,
-    tfoot {
+  // The explicit table roles in the markup keep the table for screen readers here.
+  &__group {
+    @media (max-width: 30rem) {
       display: contents;
     }
+  }
 
-    tr {
+  &__column-header,
+  &__row-header,
+  &__cell {
+    padding: var(--space-2) var(--space-3);
+    text-align: right;
+
+    @media (max-width: 30rem) {
+      padding: 0;
+      text-align: left;
+    }
+  }
+
+  &__column-header {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+
+    &:first-child {
+      text-align: left;
+    }
+  }
+
+  &__row-header {
+    text-align: left;
+
+    @media (max-width: 30rem) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__row {
+    border-top: 1px solid var(--color-surface-raised);
+
+    @media (max-width: 30rem) {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: var(--space-1) var(--space-2);
       padding: var(--space-2) var(--space-3);
+      border-top: none;
       border-radius: var(--radius-md);
       background: var(--color-surface-raised);
     }
 
-    tbody tr,
-    tfoot tr {
-      border-top: none;
-    }
+    &--total {
+      border-top: 2px solid var(--color-text-muted);
+      font-weight: 700;
 
-    tfoot tr {
-      outline: 2px solid var(--color-text-muted);
-      outline-offset: -2px;
+      @media (max-width: 30rem) {
+        border-top: none;
+        outline: 2px solid var(--color-text-muted);
+        outline-offset: -2px;
+      }
     }
+  }
 
-    th,
-    td {
-      padding: 0;
-      text-align: left;
-    }
-
-    th[scope='row'] {
-      grid-column: 1 / -1;
-    }
-
-    // The column name above each value; screen readers already get it from the table.
-    td::before {
+  // The column name above each value. The second declaration gives it an empty alternative
+  // text, because screen readers already get the name from the table; older browsers keep
+  // the first one.
+  &__cell::before {
+    @media (max-width: 30rem) {
       content: attr(data-label);
       content: attr(data-label) / '';
       display: block;
       color: var(--color-text-muted);
-      font-size: 0.75rem;
+      font-size: var(--font-size-xs);
       font-weight: 400;
     }
   }
