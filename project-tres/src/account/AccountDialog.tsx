@@ -19,40 +19,75 @@ const formatRate = (played: number, won: number) => {
   return rate === null ? '–' : `${rate} %`
 }
 
+const STATS_COLUMNS = ['Gespielt', 'Gewonnen', 'Verloren', 'Quote'] as const
+
+/**
+ * One mode of the statistics. On narrow screens the row becomes a small card, so every value
+ * carries its column name; the explicit roles keep it a table for screen readers (Epic 5).
+ */
+interface StatsRowProps {
+  label: string
+  played: number
+  won: number
+  isTotal?: boolean
+}
+
+function StatsRow({ label, played, won, isTotal = false }: StatsRowProps) {
+  const values = [played, won, played - won, formatRate(played, won)]
+  return (
+    <tr role="row" className={`stats-table__row ${isTotal ? 'stats-table__row--total' : ''}`}>
+      <th scope="row" role="rowheader" className="stats-table__row-header">
+        {label}
+      </th>
+      {values.map((value, column) => (
+        <td
+          key={STATS_COLUMNS[column]}
+          role="cell"
+          className="stats-table__cell"
+          data-label={STATS_COLUMNS[column]}
+        >
+          {value}
+        </td>
+      ))}
+    </tr>
+  )
+}
+
 function StatsTable({ stats }: { stats: StatsSnapshot }) {
   const total = totalStats(stats)
   return (
     <>
-      <table className="stats-table">
+      <table className="stats-table" role="table">
         <caption className="visually-hidden">Deine Runden nach Modus</caption>
-        <thead>
-          <tr>
-            <th scope="col">Modus</th>
-            <th scope="col">Gespielt</th>
-            <th scope="col">Gewonnen</th>
-            <th scope="col">Verloren</th>
-            <th scope="col">Quote</th>
+        <thead role="rowgroup" className="stats-table__head">
+          <tr role="row">
+            <th scope="col" role="columnheader" className="stats-table__column-header">
+              Modus
+            </th>
+            {STATS_COLUMNS.map((column) => (
+              <th
+                key={column}
+                scope="col"
+                role="columnheader"
+                className="stats-table__column-header"
+              >
+                {column}
+              </th>
+            ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup" className="stats-table__group">
           {stats.perDifficulty.map((row) => (
-            <tr key={row.difficulty}>
-              <th scope="row">{STATS_CATEGORY_LABELS[row.difficulty]}</th>
-              <td>{row.played}</td>
-              <td>{row.won}</td>
-              <td>{row.played - row.won}</td>
-              <td>{formatRate(row.played, row.won)}</td>
-            </tr>
+            <StatsRow
+              key={row.difficulty}
+              label={STATS_CATEGORY_LABELS[row.difficulty]}
+              played={row.played}
+              won={row.won}
+            />
           ))}
         </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Gesamt</th>
-            <td>{total.played}</td>
-            <td>{total.won}</td>
-            <td>{total.played - total.won}</td>
-            <td>{formatRate(total.played, total.won)}</td>
-          </tr>
+        <tfoot role="rowgroup" className="stats-table__group">
+          <StatsRow label="Gesamt" played={total.played} won={total.won} isTotal />
         </tfoot>
       </table>
       <dl className="stats-streaks">

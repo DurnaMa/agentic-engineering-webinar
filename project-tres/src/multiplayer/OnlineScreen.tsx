@@ -28,6 +28,9 @@ interface OnlineScreenProps {
 
 const noToken = async () => null
 
+/** Symbol of the leave button, shown alone on phones. */
+const LEAVE_TABLE_ICON = '🚪'
+
 /** Strips the seat: the server always uses the sender's own seat. */
 function toSeatAction({ playerIndex: _seat, ...action }: TableAction): SeatAction {
   return action as SeatAction
@@ -177,6 +180,7 @@ function OnlineGame({
       {...{ settings, onSettingsChange, onExit, flights }}
       brandInfo={`Tisch ${table.code}`}
       exitLabel="Tisch verlassen"
+      exitIcon={LEAVE_TABLE_ICON}
       statusExtra={
         <OnlineGameStatus table={table} shown={shown} clockOffsetMs={clockOffsetMs}>
           {statusExtra}

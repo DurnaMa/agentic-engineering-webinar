@@ -1,13 +1,19 @@
-$card-width: 4rem;
-$card-height: 6rem;
+// Sizes on a card are shares of its height, so everything scales with the card (Epic 5).
+$symbol-ratio: calc(1 / 3);
+// Two-character symbols such as "+2" need a little less.
+$symbol-ratio-wide: 0.25;
+$corner-ratio: 0.125;
+// Below this the corner mark would no longer be readable.
+$corner-min-size: 0.625rem;
+$logo-ratio: calc(1 / 6);
 
 .card {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: $card-width;
-  height: $card-height;
+  width: var(--card-width);
+  height: var(--card-height);
   border: 3px solid var(--color-card-rim);
   border-radius: var(--radius-md);
   color: var(--color-card-rim);
@@ -56,8 +62,8 @@ $card-height: 6rem;
   }
 
   &--large {
-    width: $card-width * 1.5;
-    height: $card-height * 1.5;
+    width: var(--card-width-large);
+    height: var(--card-height-large);
     font-size: 1.5rem;
   }
 
@@ -71,26 +77,26 @@ $card-height: 6rem;
 
   &__symbol {
     position: relative;
-    font-size: 2rem;
+    font-size: calc(var(--card-height) * $symbol-ratio);
     line-height: 1;
     text-shadow: 0 1px 0 rgb(0 0 0 / 25%);
 
     &--wide {
-      font-size: 1.5rem;
+      font-size: calc(var(--card-height) * $symbol-ratio-wide);
     }
   }
 
   &--large &__symbol {
-    font-size: 3rem;
+    font-size: calc(var(--card-height-large) * $symbol-ratio);
 
     &--wide {
-      font-size: 2.25rem;
+      font-size: calc(var(--card-height-large) * $symbol-ratio-wide);
     }
   }
 
   &__corner {
     position: absolute;
-    font-size: 0.75rem;
+    font-size: max($corner-min-size, calc(var(--card-height) * $corner-ratio));
     line-height: 1;
 
     &--top {
@@ -107,7 +113,7 @@ $card-height: 6rem;
 
   &__logo {
     font-style: italic;
-    font-size: 1rem;
+    font-size: calc(var(--card-height) * $logo-ratio);
     letter-spacing: 0.04em;
     color: var(--color-accent);
   }

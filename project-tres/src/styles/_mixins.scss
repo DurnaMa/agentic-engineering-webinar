@@ -1,0 +1,36 @@
+// Hidden on screen, still read by screen readers.
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Narrower than this counts as a phone.
+$compact-width: 48rem;
+// Phones held sideways: little height, so the table sits next to the opponents.
+$landscape-max-height: 32rem;
+
+// Phones in any orientation: narrow screens OR low screens held sideways. The header then shows
+// only symbols and the table gets compact.
+@mixin phone-screen {
+  @media (max-width: $compact-width),
+    (orientation: landscape) and (max-height: $landscape-max-height) {
+    @content;
+  }
+}
+
+// Phones held upright: little width, so a big hand is split into two rows.
+@mixin narrow-portrait {
+  @media (max-width: $compact-width) and (orientation: portrait) {
+    @content;
+  }
+}
+
+@mixin low-landscape {
+  @media (orientation: landscape) and (max-height: $landscape-max-height) {
+    @content;
+  }
+}

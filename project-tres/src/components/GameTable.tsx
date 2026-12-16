@@ -11,7 +11,11 @@ import { OpponentList, PlayerHand, TableCenter } from './Board'
 import { ColorPickerDialog } from './ColorPickerDialog'
 import { FlightLayer } from './FlightLayer'
 import { RulesDialog } from './RulesDialog'
+import { phoneIconClasses } from '../ui/phoneIconButton'
 import { SoundToggle } from './SoundToggle'
+
+const RULES_ICON = '❔'
+const HOME_ICON = '🏠'
 
 /** Actions a player can take at the table; the seat is added by the table itself. */
 export type TableAction = Exclude<GameAction, { type: 'NEW_ROUND' }>
@@ -37,6 +41,8 @@ interface GameTableProps {
   /** Short info next to the title, e.g. bot level or table code. */
   brandInfo: ReactNode
   exitLabel: string
+  /** Symbol of the exit button, shown alone on small screens. */
+  exitIcon?: string
   onExit: () => void
   /** Extra line under the status, e.g. the turn timer. */
   statusExtra?: ReactNode
@@ -49,9 +55,34 @@ interface GameTableProps {
 
 interface GameHeaderProps extends Pick<
   GameTableProps,
-  'settings' | 'onSettingsChange' | 'brandInfo' | 'exitLabel' | 'onExit'
+  'settings' | 'onSettingsChange' | 'brandInfo' | 'exitLabel' | 'exitIcon' | 'onExit'
 > {
   onOpenRules: () => void
+}
+
+interface HeaderButtonProps {
+  icon: string
+  label: string
+  onClick: () => void
+}
+
+const HEADER_BUTTON_CLASSES = phoneIconClasses(true)
+
+/** Header button that turns into its symbol on phones; the symbol is shown only there (Epic 5). */
+function HeaderButton({ icon, label, onClick }: HeaderButtonProps) {
+  return (
+    <button
+      type="button"
+      className={`button button--ghost ${HEADER_BUTTON_CLASSES.button}`}
+      title={label}
+      onClick={onClick}
+    >
+      <span className="button__icon button__icon--phone-only" aria-hidden="true">
+        {icon}
+      </span>{' '}
+      <span className={HEADER_BUTTON_CLASSES.label}>{label}</span>
+    </button>
+  )
 }
 
 function GameHeader({
@@ -59,6 +90,7 @@ function GameHeader({
   onSettingsChange,
   brandInfo,
   exitLabel,
+  exitIcon = HOME_ICON,
   onExit,
   onOpenRules,
 }: GameHeaderProps) {
@@ -70,14 +102,10 @@ function GameHeader({
         <span className="game__difficulty">{brandInfo}</span>
       </div>
       <div className="game__header-actions">
-        <AccountButton />
-        <SoundToggle enabled={settings.soundEnabled} onToggle={toggleSound} />
-        <button type="button" className="button button--ghost" onClick={onOpenRules}>
-          Wie spielt man?
-        </button>
-        <button type="button" className="button button--ghost" onClick={onExit}>
-          {exitLabel}
-        </button>
+        <AccountButton iconOnlyOnPhones />
+        <SoundToggle enabled={settings.soundEnabled} onToggle={toggleSound} iconOnlyOnPhones />
+        <HeaderButton icon={RULES_ICON} label="Wie spielt man?" onClick={onOpenRules} />
+        <HeaderButton icon={exitIcon} label={exitLabel} onClick={onExit} />
       </div>
     </header>
   )
@@ -174,11 +202,13 @@ export function GameTable(props: GameTableProps) {
         isInFlight={flights?.isInFlight}
         drawHighlighted={!flights?.busy && canDraw(state, viewerIndex)}
       />
-      <p className="game__status" aria-live="polite">
-        <span className="game__event">{describeEvent(state, viewerIndex)}</span>{' '}
-        <strong>{describeTurn(state, viewerIndex)}</strong>
-      </p>
-      {statusExtra}
+      <div className="game__info">
+        <p className="game__status" aria-live="polite">
+          <span className="game__event">{describeEvent(state, viewerIndex)}</span>{' '}
+          <strong>{describeTurn(state, viewerIndex)}</strong>
+        </p>
+        {statusExtra}
+      </div>
       <PlayerArea {...props} onPlayCard={picker.playCard} />
       <ColorPickerDialog
         open={picker.pickerOpen}

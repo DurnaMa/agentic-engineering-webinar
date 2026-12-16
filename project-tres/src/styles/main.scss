@@ -1,3 +1,4 @@
+@use 'mixins';
 @use 'tokens';
 @use 'buttons';
 @use 'game';
@@ -24,12 +25,7 @@ body {
 }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include mixins.visually-hidden;
 }
 
 .color-shape {
