@@ -121,3 +121,20 @@ ist sie wieder verschwunden.
 Kostenlose Projekte werden nach etwa einer Woche ohne Aktivität pausiert und lassen sich im
 Dashboard wieder starten. Solange es pausiert ist, meldet tres beim Speichern „Statistik konnte
 nicht gespeichert werden.“ – das Spiel selbst läuft weiter.
+
+## 5. E-Mail-Vorlagen (deutsch, im tres-Design)
+
+Im Ordner [`email-templates/`](./email-templates/) liegen fertige HTML-Vorlagen. Unter
+**Authentication → Emails → Templates** jeweils Betreff und Inhalt ersetzen:
+
+| Vorlage im Dashboard | Betreff | Datei |
+| --- | --- | --- |
+| **Confirm signup** | `Bestätige deine E-Mail-Adresse für tres` | [`confirm-signup.html`](./email-templates/confirm-signup.html) |
+| **Reset password** | `Neues Passwort für tres` | [`reset-password.html`](./email-templates/reset-password.html) |
+
+Den kompletten Dateiinhalt in das Feld **Message body** kopieren und **Save** klicken. Die
+Platzhalter wie `{{ .ConfirmationURL }}` füllt Supabase beim Versand selbst aus – nicht ändern.
+Die Vorlagen nutzen nur Inline-Styles und keine externen Bilder, damit sie in Gmail, Outlook und
+auf dem Handy gleich aussehen.
+
+Der Absendername („Supabase Auth“) lässt sich nur mit eigenem SMTP ändern (siehe oben).
