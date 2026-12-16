@@ -3,7 +3,8 @@ FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
-COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
+# All tsconfig files: tsconfig.json references each of them and the build fails if one is missing.
+COPY index.html vite.config.ts tsconfig*.json ./
 COPY public ./public
 COPY src ./src
 # Public values only (they end up in the browser anyway). Never pass the secret key here.
