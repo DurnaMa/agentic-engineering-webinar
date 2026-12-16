@@ -1,5 +1,15 @@
 # Changelog – tres
 
+## [2026-12-16] Epic 5 – Mobil & Statistik
+
+- Auf dem Handy passt der ganze Tisch ohne Scrollen auf den Bildschirm, im Hoch- wie im Querformat
+- Im Querformat stehen Gegner und Status links und der Tisch rechts, die Hand liegt unten über die ganze Breite
+- Karten passen ihre Größe der Bildschirmhöhe an, die Kartenflüge sind dadurch auch auf dem Handy vollständig zu sehen
+- Viele Handkarten schieben sich zusammen statt seitlich zu scrollen; auf schmalen Handys verteilen sie sich auf zwei Reihen
+- Auf kleinen Bildschirmen zeigt die Kopfzeile nur Symbole (Konto, Sound, Regeln, Verlassen) in einer Zeile, mit Tooltip
+- Die Statistik in „Mein Konto“ erscheint auf dem Handy als Karte je Modus statt als enge Tabelle
+- Lange Dialoge wie die Regeln scrollen innen und passen so auch im Querformat auf den Bildschirm
+
 ## [2026-12-16] Epic 4b – Sichtbare Kartenbewegungen im Mehrspieler-Modus
 
 - Auch am Mehrspieler-Tisch fliegen die Karten sichtbar: Legen, Ziehen, Strafen und Austeilen
