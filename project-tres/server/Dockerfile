@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY src/game ./src/game
 COPY src/multiplayer ./src/multiplayer
+COPY src/pacing ./src/pacing
 COPY server/src ./server/src
 RUN npx esbuild server/src/main.ts --bundle --platform=node --target=node24 --format=esm \
       --outfile=server/dist/main.mjs \
